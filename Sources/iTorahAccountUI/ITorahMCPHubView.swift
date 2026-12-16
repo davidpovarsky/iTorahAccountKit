@@ -48,35 +48,6 @@ public struct ITorahMCPHubView: View {
 
     public var body: some View {
         List {
-            Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [.purple, .indigo],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .frame(width: 56, height: 56)
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 27, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                    .padding(.top, 4)
-
-                    Text("itorah.mcp.title", bundle: .module)
-                        .font(.title2.bold())
-
-                    Text("itorah.mcp.placardBody", bundle: .module)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.vertical, 6)
-            }
-
             if let errorMessage {
                 Section {
                     Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
@@ -91,8 +62,6 @@ public struct ITorahMCPHubView: View {
                 }
             } header: {
                 Text("itorah.mcp.section.primary", bundle: .module)
-            } footer: {
-                Text("itorah.mcp.section.primaryFooter", bundle: .module)
             }
 
             if !secondaryEndpoints.isEmpty {
@@ -124,8 +93,6 @@ public struct ITorahMCPHubView: View {
                 }
             } header: {
                 Text("itorah.mcp.section.agents", bundle: .module)
-            } footer: {
-                Text("itorah.mcp.section.agentsFooter", bundle: .module)
             }
         }
         .navigationTitle(Text("itorah.mcp.title", bundle: .module))

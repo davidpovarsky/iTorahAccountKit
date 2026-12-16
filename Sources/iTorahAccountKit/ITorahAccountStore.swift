@@ -15,6 +15,7 @@ public final class ITorahAccountStore: ObservableObject {
     @Published public private(set) var providers: [ITorahExternalProvider] = []
     @Published public private(set) var mcpEndpoints: [ITorahMCPEndpoint] = []
     @Published public private(set) var authorizedClients: [ITorahAuthorizedClient] = []
+    @Published public private(set) var devices: [ITorahDeviceRecord] = []
 
     public var activeAccount: ITorahAccount? { activeSession?.account }
     public var isSignedIn: Bool { activeSession != nil }
@@ -260,6 +261,34 @@ public final class ITorahAccountStore: ObservableObject {
         }
         await refreshProviders()
         return activeSession
+    }
+
+    public func updateDisplayName(_ name: String) async throws {
+        guard let current = activeSession else { throw ITorahAuthError.unauthorized }
+        let updatedAccount = try await client.updateDisplayName(name, bearerToken: current.sessionToken)
+        let updated = ITorahAccountSession(
+            account: updatedAccount,
+            sessionToken: current.sessionToken,
+            pushLinked: current.pushLinked,
+            deviceID: current.deviceID,
+            updatedAt: Date()
+        )
+        upsertSession(updated, activate: true)
+    }
+
+    public func refreshDevices() async {
+        guard let token = activeSession?.sessionToken else {
+            devices = []
+            return
+        }
+        if let list = try? await client.fetchDevices(bearerToken: token) {
+            devices = list
+        }
+    }
+
+    public func revokeOtherSessions() async throws {
+        guard let token = activeSession?.sessionToken else { throw ITorahAuthError.unauthorized }
+        try await client.revokeOtherSessions(bearerToken: token)
     }
 
     public func refreshConnections() async {

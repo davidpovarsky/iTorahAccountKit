@@ -178,6 +178,23 @@ public final class ITorahAccountClient: @unchecked Sendable {
         return url
     }
 
+    func updateDisplayName(_ name: String, bearerToken: String) async throws -> ITorahAccount {
+        let data = try await sendRaw(path: "/api/auth/profile", method: "POST", body: ["display_name": name], bearerToken: bearerToken)
+        let decoded = try JSONDecoder().decode(ProfileUpdateResponse.self, from: data)
+        guard let acct = decoded.account else { throw ITorahAuthError.server(500, "invalid_payload") }
+        return acct
+    }
+
+    func fetchDevices(bearerToken: String) async throws -> [ITorahDeviceRecord] {
+        let data = try await sendRaw(path: "/api/auth/devices", method: "GET", body: nil, bearerToken: bearerToken)
+        let decoded = try JSONDecoder().decode(DevicesAPIResponse.self, from: data)
+        return decoded.devices ?? []
+    }
+
+    func revokeOtherSessions(bearerToken: String) async throws {
+        _ = try await sendRaw(path: "/api/auth/sessions/revoke-others", method: "POST", body: [:], bearerToken: bearerToken)
+    }
+
     func fetchConnections(bearerToken: String) async throws -> (connections: [ITorahAuthorizedClient], endpoints: [ITorahMCPEndpoint]) {
         let data = try await sendRaw(path: "/api/auth/connections", method: "GET", body: nil, bearerToken: bearerToken)
         let decoded = try JSONDecoder().decode(ConnectionsAPIResponse.self, from: data)

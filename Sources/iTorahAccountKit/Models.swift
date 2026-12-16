@@ -191,3 +191,40 @@ struct ConnectionsAPIResponse: Decodable {
     let connections: [ITorahAuthorizedClient]?
     let endpoints: [ITorahMCPEndpoint]?
 }
+
+
+public struct ITorahDeviceRecord: Codable, Equatable, Hashable, Identifiable, Sendable {
+    public let id: String
+    public let name: String
+    public let kind: String
+    public let pushEnabled: Bool
+    public let toolCount: Int
+    public let lastSeen: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, kind
+        case pushEnabled = "push_enabled"
+        case toolCount = "tool_count"
+        case lastSeen = "last_seen"
+    }
+}
+
+struct DevicesAPIResponse: Decodable {
+    let ok: Bool?
+    let devices: [ITorahDeviceRecord]?
+    let pushLinked: Bool?
+    let hasLocation: Bool?
+    let toolCount: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case ok, devices
+        case pushLinked = "push_linked"
+        case hasLocation = "has_location"
+        case toolCount = "tool_count"
+    }
+}
+
+struct ProfileUpdateResponse: Decodable {
+    let ok: Bool?
+    let account: ITorahAccount?
+}
