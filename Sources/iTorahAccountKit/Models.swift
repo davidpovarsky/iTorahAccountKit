@@ -1,0 +1,147 @@
+import Foundation
+
+public struct ITorahAccount: Codable, Equatable, Hashable, Identifiable, Sendable {
+    public let subject: String
+    public let username: String
+    public let displayName: String
+    public let kind: String
+
+    public var id: String { subject }
+
+    public init(subject: String, username: String, displayName: String, kind: String = "customer") {
+        self.subject = subject
+        self.username = username
+        self.displayName = displayName
+        self.kind = kind
+    }
+
+    public var initials: String {
+        let source = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallback = username.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = source.isEmpty ? fallback : source
+        let parts = text.split { $0 == " " || $0 == "." || $0 == "_" || $0 == "-" || $0 == "@" }
+        let letters = parts.prefix(2).compactMap { $0.first.map { String($0).uppercased() } }.joined()
+        if !letters.isEmpty { return letters }
+        return String(text.prefix(1)).uppercased()
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case subject
+        case username
+        case displayName = "display_name"
+        case kind
+    }
+}
+
+public struct ITorahAccountSession: Codable, Equatable, Identifiable, Sendable {
+    public let account: ITorahAccount
+    public let sessionToken: String
+    public var pushLinked: Bool
+    public var deviceID: String?
+    public var updatedAt: Date
+
+    public var id: String { account.subject }
+
+    public init(
+        account: ITorahAccount,
+        sessionToken: String,
+        pushLinked: Bool = false,
+        deviceID: String? = nil,
+        updatedAt: Date = Date()
+    ) {
+        self.account = account
+        self.sessionToken = sessionToken
+        self.pushLinked = pushLinked
+        self.deviceID = deviceID
+        self.updatedAt = updatedAt
+    }
+}
+
+public struct ITorahAccountConfiguration: Sendable {
+    public let baseURL: URL
+    public let appGroupID: String
+    public let keychainAccessGroup: String?
+    public let keychainService: String
+    public let manageAccountURL: URL?
+
+    public init(
+        baseURL: URL = ITorahAccountConfiguration.defaultBaseURL(),
+        appGroupID: String = "group.com.itorah.shared",
+        keychainAccessGroup: String? = ITorahAccountConfiguration.defaultKeychainAccessGroup(),
+        keychainService: String = "com.itorah.shared.account.sessions.v1",
+        manageAccountURL: URL? = URL(string: "itorahsettings://account")
+    ) {
+        self.baseURL = baseURL
+        self.appGroupID = appGroupID
+        self.keychainAccessGroup = keychainAccessGroup
+        self.keychainService = keychainService
+        self.manageAccountURL = manageAccountURL
+    }
+
+    public static func defaultBaseURL() -> URL {
+        if let raw = Bundle.main.infoDictionary?["iTorahAccountBaseURL"] as? String,
+           let url = URL(string: raw),
+           url.scheme == "https" {
+            return url
+        }
+        return URL(string: "https://mcp.itorah.pp.ua")!
+    }
+
+    public static func defaultKeychainAccessGroup() -> String? {
+        guard let raw = Bundle.main.infoDictionary?["SharedKeychainAccessGroup"] as? String,
+              !raw.isEmpty,
+              !raw.contains("$(") else {
+            return nil
+        }
+        return raw
+    }
+}
+
+public enum ITorahAuthError: LocalizedError, Equatable, Sendable {
+    case invalidUsername
+    case weakPassword
+    case usernameTaken
+    case invalidCredentials
+    case rateLimited
+    case unauthorized
+    case network(String)
+    case server(Int, String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .invalidUsername:
+            return NSLocalizedString("itorah.auth.error.invalidUsername", bundle: .module, comment: "")
+        case .weakPassword:
+            return NSLocalizedString("itorah.auth.error.weakPassword", bundle: .module, comment: "")
+        case .usernameTaken:
+            return NSLocalizedString("itorah.auth.error.usernameTaken", bundle: .module, comment: "")
+        case .invalidCredentials:
+            return NSLocalizedString("itorah.auth.error.invalidCredentials", bundle: .module, comment: "")
+        case .rateLimited:
+            return NSLocalizedString("itorah.auth.error.rateLimited", bundle: .module, comment: "")
+        case .unauthorized:
+            return NSLocalizedString("itorah.auth.error.unauthorized", bundle: .module, comment: "")
+        case .network(let detail):
+            let fmt = NSLocalizedString("itorah.auth.error.network", bundle: .module, comment: "")
+            return String(format: fmt, detail)
+        case .server(let code, let raw):
+            let fmt = NSLocalizedString("itorah.auth.error.server", bundle: .module, comment: "")
+            return String(format: fmt, code, raw)
+        }
+    }
+
+    static func fromServer(status: Int, code: String) -> ITorahAuthError {
+        switch code {
+        case "invalid_username": return .invalidUsername
+        case "weak_password": return .weakPassword
+        case "username_taken": return .usernameTaken
+        case "invalid_credentials", "access_denied": return .invalidCredentials
+        case "rate_limited", "temporarily_locked": return .rateLimited
+        case "unauthorized": return .unauthorized
+        default:
+            if status == 401 { return .invalidCredentials }
+            if status == 429 { return .rateLimited }
+            return .server(status, code)
+        }
+    }
+}
