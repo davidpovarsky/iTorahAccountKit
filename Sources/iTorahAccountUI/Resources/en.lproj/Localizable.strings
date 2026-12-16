@@ -15,7 +15,7 @@
 "itorah.auth.signin.submit" = "Sign In";
 "itorah.auth.signup.submit" = "Create Account";
 "itorah.auth.owner.submit" = "Sign In as Owner";
-"itorah.auth.authenticating" = "Verifyingâ€¦";
+"itorah.auth.authenticating" = "Verifying…";
 "itorah.auth.owner.toggle" = "Owner sign-in";
 "itorah.auth.backToAccount" = "Back to standard sign-in";
 "itorah.auth.success.signedIn" = "Signed In";
