@@ -1,4 +1,0 @@
-module iTorahAccountUI {
-header "iTorahAccountUI-Swift.h"
-export *
-}
