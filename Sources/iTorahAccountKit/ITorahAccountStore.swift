@@ -12,6 +12,7 @@ public final class ITorahAccountStore: ObservableObject {
     @Published public private(set) var isBusy = false
     @Published public private(set) var deviceCount = 0
     @Published public private(set) var toolCount = 0
+    @Published public private(set) var providers: [ITorahExternalProvider] = []
 
     public var activeAccount: ITorahAccount? { activeSession?.account }
     public var isSignedIn: Bool { activeSession != nil }
@@ -175,6 +176,93 @@ public final class ITorahAccountStore: ObservableObject {
             await client.logout(token: token)
         }
         removeSessionLocally(subject: targetSubject)
+    }
+
+
+    @discardableResult
+    public func signInWithApple(
+        identityToken: String,
+        fullName: String? = nil,
+        email: String? = nil,
+        linkToActiveAccount: Bool = false
+    ) async throws -> ITorahAccountSession {
+        isBusy = true
+        defer { isBusy = false }
+        let pushKey = pushKeyProvider?()
+        let session: ITorahAccountSession
+        if linkToActiveAccount, let current = activeSession {
+            session = try await client.linkApple(
+                bearerToken: current.sessionToken,
+                identityToken: identityToken,
+                fullName: fullName,
+                email: email,
+                deviceName: currentDeviceName(),
+                pushKey: pushKey
+            )
+        } else {
+            session = try await client.signInWithApple(
+                identityToken: identityToken,
+                fullName: fullName,
+                email: email,
+                deviceName: currentDeviceName(),
+                pushKey: pushKey
+            )
+        }
+        upsertSession(session, activate: true)
+        await refreshProviders()
+        return session
+    }
+
+    public func refreshProviders() async {
+        do {
+            providers = try await client.fetchProviders(bearerToken: activeSession?.sessionToken)
+        } catch {
+            // Keep previous providers list on transient offline errors.
+        }
+    }
+
+    public func requestProviderAuthorizeURL(
+        provider: String,
+        intent: String = "link",
+        redirectURI: String = "itorahsettings://oauth/callback"
+    ) async throws -> URL {
+        try await client.startExternalProvider(
+            provider: provider,
+            intent: intent,
+            redirectURI: redirectURI,
+            bearerToken: activeSession?.sessionToken
+        )
+    }
+
+    @discardableResult
+    public func completeExternalOAuthCallback(_ url: URL) async -> ITorahAccountSession? {
+        guard let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else {
+            return nil
+        }
+        let map = Dictionary(items.compactMap { item in item.value.map { (item.name, $0) } }, uniquingKeysWith: { _, latest in latest })
+        if let token = map["session_token"], !token.isEmpty,
+           let subject = map["subject"], !subject.isEmpty {
+            let name = map["account"] ?? "iTorah Account"
+            let acct = ITorahAccount(subject: subject, username: name, displayName: name, kind: "customer")
+            let sess = ITorahAccountSession(account: acct, sessionToken: token, pushLinked: activeSession?.pushLinked ?? false)
+            upsertSession(sess, activate: true)
+            if let pk = pushKeyProvider?(), !pk.isEmpty {
+                await linkPushKeyIfSignedIn(pk)
+            }
+            await refreshActiveProfile()
+            await refreshProviders()
+            return sess
+        }
+        await refreshProviders()
+        return activeSession
+    }
+
+    public func disconnectProvider(_ providerID: String) async throws {
+        guard let token = activeSession?.sessionToken else {
+            throw ITorahAuthError.unauthorized
+        }
+        try await client.disconnectProvider(provider: providerID, bearerToken: token)
+        await refreshProviders()
     }
 
     private func upsertSession(_ session: ITorahAccountSession, activate: Bool) {

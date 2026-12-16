@@ -1,3 +1,4 @@
+import AuthenticationServices
 import iTorahAccountKit
 import SwiftUI
 
@@ -26,6 +27,7 @@ public struct ITorahAuthView: View {
     @State private var successHapticTrigger = 0
     @State private var succeededAccount: ITorahAccount?
     @State private var orbBreathing = false
+    @Environment(\.colorScheme) private var colorScheme
     @Namespace private var tabNamespace
 
     @FocusState private var focusedField: Field?
@@ -94,6 +96,10 @@ public struct ITorahAuthView: View {
 
                         submitButton
 
+                        if !showOwnerLogin {
+                            socialProvidersSection
+                        }
+
                         ownerToggleButton
                     }
                     .padding(.horizontal, 20)
@@ -129,6 +135,7 @@ public struct ITorahAuthView: View {
                 withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
                     orbBreathing = true
                 }
+                Task { await store.refreshProviders() }
             }
         }
     }
@@ -413,4 +420,131 @@ public struct ITorahAuthView: View {
             }
         }
     }
+
+    private var socialProvidersSection: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 1)
+                Text("itorah.auth.orContinueWith", bundle: .module)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 1)
+            }
+            .padding(.vertical, 4)
+
+            SignInWithAppleButton(.continue) { request in
+                request.requestedScopes = [.fullName, .email]
+            } onCompletion: { result in
+                Task { await handleAppleSignIn(result) }
+            }
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .frame(height: 50)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+            let oauthLoginProviders = store.providers.filter { $0.supportsLogin && $0.id != "apple" && $0.configured }
+            if !oauthLoginProviders.isEmpty {
+                HStack(spacing: 10) {
+                    ForEach(oauthLoginProviders) { provider in
+                        Button {
+                            Task { await handleExternalOAuthLogin(provider) }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: provider.icon)
+                                    .font(.subheadline.weight(.semibold))
+                                Text(provider.localizedTitle)
+                                    .font(.subheadline.weight(.semibold))
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 46)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+                                    )
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(store.isBusy)
+                    }
+                }
+            }
+        }
+    }
+
+    private func handleAppleSignIn(_ result: Result<ASAuthorization, Error>) async {
+        switch result {
+        case .success(let auth):
+            guard let cred = auth.credential as? ASAuthorizationAppleIDCredential,
+                  let tokenData = cred.identityToken,
+                  let tokenString = String(data: tokenData, encoding: .utf8) else {
+                triggerError(ITorahAuthError.invalidCredentials.localizedDescription)
+                return
+            }
+            let fullName: String? = cred.fullName.flatMap {
+                let s = PersonNameComponentsFormatter().string(from: $0).trimmingCharacters(in: .whitespacesAndNewlines)
+                return s.isEmpty ? nil : s
+            }
+            do {
+                let session = try await store.signInWithApple(
+                    identityToken: tokenString,
+                    fullName: fullName,
+                    email: cred.email
+                )
+                await finishSuccess(session)
+            } catch {
+                triggerError(error.localizedDescription)
+            }
+        case .failure(let error):
+            let ns = error as NSError
+            if ns.domain == ASAuthorizationError.errorDomain && ns.code == ASAuthorizationError.canceled.rawValue {
+                return
+            }
+            triggerError(error.localizedDescription)
+        }
+    }
+
+    private func handleExternalOAuthLogin(_ provider: ITorahExternalProvider) async {
+        do {
+            let authURL = try await store.requestProviderAuthorizeURL(
+                provider: provider.id,
+                intent: "login",
+                redirectURI: "itorahsettings://oauth/callback"
+            )
+            let callbackURL = try await ITorahOAuthSessionRunner.shared.run(url: authURL)
+            if let session = await store.completeExternalOAuthCallback(callbackURL) {
+                await finishSuccess(session)
+            }
+        } catch {
+            let ns = error as NSError
+            if ns.domain == ASWebAuthenticationSessionErrorDomain && ns.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+                return
+            }
+            triggerError(error.localizedDescription)
+        }
+    }
+
+    private func finishSuccess(_ session: ITorahAccountSession) async {
+        successHapticTrigger += 1
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+            succeededAccount = session.account
+        }
+        try? await Task.sleep(nanoseconds: 1_050_000_000)
+        onAuthenticated?(session)
+        dismiss()
+    }
+
+    private func triggerError(_ message: String) {
+        errorHapticTrigger += 1
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
+            errorMessage = message
+        }
+        withAnimation(.easeInOut(duration: 0.42)) {
+            shakeCount += 3
+        }
+    }
+
 }

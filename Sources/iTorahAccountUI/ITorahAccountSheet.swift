@@ -63,6 +63,7 @@ public struct ITorahAccountSheet: View {
                 VStack(spacing: 18) {
                     if let session = store.activeSession {
                         activeProfileCard(session)
+                        connectedServicesQuickCard
                         accountsSwitcherCard(activeSubject: session.account.subject)
                         signOutCard(subject: session.account.subject)
                     } else {
@@ -241,6 +242,43 @@ public struct ITorahAccountSheet: View {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .fill(Color(uiColor: .secondarySystemGroupedBackground))
         )
+    }
+
+
+    private var connectedServicesQuickCard: some View {
+        NavigationLink {
+            ITorahConnectedServicesView(store: store)
+        } label: {
+            HStack(spacing: 12) {
+                Circle()
+                    .fill(Color.blue.opacity(0.12))
+                    .frame(width: 38, height: 38)
+                    .overlay {
+                        Image(systemName: "link.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.blue)
+                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("itorah.services.title", bundle: .module)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text("itorah.services.sheetSubtitle", bundle: .module)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private func signOutCard(subject: String) -> some View {

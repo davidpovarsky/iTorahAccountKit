@@ -107,4 +107,114 @@ public final class ITorahAccountClient: @unchecked Sendable {
         }
         return decoded
     }
+
+    func signInWithApple(
+        identityToken: String,
+        fullName: String?,
+        email: String?,
+        deviceName: String,
+        pushKey: String?
+    ) async throws -> ITorahAccountSession {
+        var payload: [String: String] = [
+            "identity_token": identityToken,
+            "device_name": deviceName,
+        ]
+        if let fullName, !fullName.isEmpty { payload["full_name"] = fullName }
+        if let email, !email.isEmpty { payload["email"] = email }
+        if let pushKey, !pushKey.isEmpty { payload["push_key"] = pushKey }
+        return try await authenticate(path: "/api/auth/apple", payload: payload)
+    }
+
+    func linkApple(
+        bearerToken: String,
+        identityToken: String,
+        fullName: String?,
+        email: String?,
+        deviceName: String,
+        pushKey: String?
+    ) async throws -> ITorahAccountSession {
+        var payload: [String: String] = [
+            "identity_token": identityToken,
+            "device_name": deviceName,
+        ]
+        if let fullName, !fullName.isEmpty { payload["full_name"] = fullName }
+        if let email, !email.isEmpty { payload["email"] = email }
+        if let pushKey, !pushKey.isEmpty { payload["push_key"] = pushKey }
+        let data = try await send(path: "/api/auth/apple", method: "POST", body: payload, bearerToken: bearerToken)
+        guard let account = data.account, let token = data.sessionToken, !token.isEmpty else {
+            throw ITorahAuthError.server(500, "invalid_payload")
+        }
+        return ITorahAccountSession(
+            account: account,
+            sessionToken: token,
+            pushLinked: data.pushLinked ?? false,
+            deviceID: data.deviceID,
+            updatedAt: Date()
+        )
+    }
+
+    func fetchProviders(bearerToken: String?) async throws -> [ITorahExternalProvider] {
+        let data = try await sendRaw(path: "/api/auth/providers", method: "GET", body: nil, bearerToken: bearerToken)
+        let decoded = try JSONDecoder().decode(ProvidersListResponse.self, from: data)
+        return decoded.providers ?? []
+    }
+
+    func startExternalProvider(
+        provider: String,
+        intent: String,
+        redirectURI: String,
+        bearerToken: String?
+    ) async throws -> URL {
+        let body = ["intent": intent, "redirect_uri": redirectURI]
+        let data = try await sendRaw(path: "/api/auth/providers/\(provider)/start", method: "POST", body: body, bearerToken: bearerToken)
+        let decoded = try JSONDecoder().decode(ProviderStartResponse.self, from: data)
+        guard let raw = decoded.authorizeURL, let url = URL(string: raw) else {
+            throw ITorahAuthError.server(503, decoded.error ?? "provider_not_configured")
+        }
+        return url
+    }
+
+    func disconnectProvider(provider: String, bearerToken: String) async throws {
+        _ = try await sendRaw(path: "/api/auth/providers/\(provider)/disconnect", method: "POST", body: [:], bearerToken: bearerToken)
+    }
+
+    private func sendRaw(
+        path: String,
+        method: String,
+        body: [String: String]?,
+        bearerToken: String?
+    ) async throws -> Data {
+        let base = configuration.baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard let url = URL(string: base + path) else {
+            throw ITorahAuthError.network("Invalid URL")
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = 20
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let bearerToken {
+            request.setValue("Bearer \(bearerToken)", forHTTPHeaderField: "Authorization")
+        }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONEncoder().encode(body)
+        }
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            throw ITorahAuthError.network(error.localizedDescription)
+        }
+        guard let http = response as? HTTPURLResponse else {
+            throw ITorahAuthError.network("No HTTP response")
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            let errObj = try? JSONDecoder().decode(AuthAPIResponse.self, from: data)
+            throw ITorahAuthError.fromServer(status: http.statusCode, code: errObj?.error ?? "http_\(http.statusCode)")
+        }
+        return data
+    }
+
 }
