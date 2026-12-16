@@ -34,6 +34,35 @@ public struct ITorahConnectedServicesView: View {
     public var body: some View {
         ZStack {
             List {
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [.indigo, .blue],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .frame(width: 56, height: 56)
+                            Image(systemName: "person.badge.key.fill")
+                                .font(.system(size: 27, weight: .semibold))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.top, 4)
+
+                        Text("itorah.services.title", bundle: .module)
+                            .font(.title2.bold())
+
+                        Text("itorah.services.placardBody", bundle: .module)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 6)
+                }
+
                 if let errorMessage {
                     Section {
                         Label(errorMessage, systemImage: "exclamationmark.triangle.fill")

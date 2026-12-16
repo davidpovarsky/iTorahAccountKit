@@ -13,6 +13,8 @@ public final class ITorahAccountStore: ObservableObject {
     @Published public private(set) var deviceCount = 0
     @Published public private(set) var toolCount = 0
     @Published public private(set) var providers: [ITorahExternalProvider] = []
+    @Published public private(set) var mcpEndpoints: [ITorahMCPEndpoint] = []
+    @Published public private(set) var authorizedClients: [ITorahAuthorizedClient] = []
 
     public var activeAccount: ITorahAccount? { activeSession?.account }
     public var isSignedIn: Bool { activeSession != nil }
@@ -258,6 +260,30 @@ public final class ITorahAccountStore: ObservableObject {
         }
         await refreshProviders()
         return activeSession
+    }
+
+    public func refreshConnections() async {
+        guard let token = activeSession?.sessionToken else {
+            authorizedClients = []
+            return
+        }
+        do {
+            let res = try await client.fetchConnections(bearerToken: token)
+            authorizedClients = res.connections
+            if !res.endpoints.isEmpty {
+                mcpEndpoints = res.endpoints
+            }
+        } catch {
+            // Keep cached values on transient network errors.
+        }
+    }
+
+    public func revokeAuthorizedClient(_ clientID: String) async throws {
+        guard let token = activeSession?.sessionToken else {
+            throw ITorahAuthError.unauthorized
+        }
+        try await client.revokeConnection(clientID: clientID, bearerToken: token)
+        await refreshConnections()
     }
 
     public func disconnectProvider(_ providerID: String) async throws {

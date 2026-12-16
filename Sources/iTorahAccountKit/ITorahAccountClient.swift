@@ -178,6 +178,16 @@ public final class ITorahAccountClient: @unchecked Sendable {
         return url
     }
 
+    func fetchConnections(bearerToken: String) async throws -> (connections: [ITorahAuthorizedClient], endpoints: [ITorahMCPEndpoint]) {
+        let data = try await sendRaw(path: "/api/auth/connections", method: "GET", body: nil, bearerToken: bearerToken)
+        let decoded = try JSONDecoder().decode(ConnectionsAPIResponse.self, from: data)
+        return (decoded.connections ?? [], decoded.endpoints ?? [])
+    }
+
+    func revokeConnection(clientID: String, bearerToken: String) async throws {
+        _ = try await sendRaw(path: "/api/auth/connections/revoke", method: "POST", body: ["client_id": clientID], bearerToken: bearerToken)
+    }
+
     func disconnectProvider(provider: String, bearerToken: String) async throws {
         _ = try await sendRaw(path: "/api/auth/providers/\(provider)/disconnect", method: "POST", body: [:], bearerToken: bearerToken)
     }

@@ -152,3 +152,42 @@ public enum ITorahAuthError: LocalizedError, Equatable, Sendable {
         }
     }
 }
+public struct ITorahMCPEndpoint: Codable, Equatable, Hashable, Identifiable, Sendable {
+    public let id: String
+    public let slug: String
+    public let url: String
+    public let title: String
+    public let description: String
+    public let primary: Bool
+
+    public init(id: String, slug: String, url: String, title: String, description: String, primary: Bool) {
+        self.id = id
+        self.slug = slug
+        self.url = url
+        self.title = title
+        self.description = description
+        self.primary = primary
+    }
+}
+
+public struct ITorahAuthorizedClient: Codable, Equatable, Hashable, Identifiable, Sendable {
+    public let id: String
+    public let name: String
+    public let service: String
+    public let expires: Int?
+    public let tokens: Int?
+
+    public init(id: String, name: String, service: String, expires: Int? = nil, tokens: Int? = nil) {
+        self.id = id
+        self.name = name
+        self.service = service
+        self.expires = expires
+        self.tokens = tokens
+    }
+}
+
+struct ConnectionsAPIResponse: Decodable {
+    let ok: Bool?
+    let connections: [ITorahAuthorizedClient]?
+    let endpoints: [ITorahMCPEndpoint]?
+}
