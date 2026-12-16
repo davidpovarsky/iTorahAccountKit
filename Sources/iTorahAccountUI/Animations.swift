@@ -77,6 +77,7 @@ struct ITorahAuthSuccessOverlay: View {
                         )
                         .frame(width: 50, height: 50)
                 }
+                .environment(\.layoutDirection, .leftToRight)
                 .scaleEffect(ringScale)
                 .opacity(ringOpacity)
 

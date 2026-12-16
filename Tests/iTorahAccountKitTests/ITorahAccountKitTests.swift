@@ -27,4 +27,13 @@ final class ITorahAccountKitTests: XCTestCase {
         XCTAssertTrue(decoded.pushLinked)
         XCTAssertEqual(decoded.deviceID, "dev-1")
     }
+
+    func testEmailInitialsIgnoreDomain() {
+        let a1 = ITorahAccount(subject: "s1", username: "davidpovarski1@gmail.com", displayName: "davidpovarski1@gmail.com")
+        XCTAssertEqual(a1.initials, "D")
+        let a2 = ITorahAccount(subject: "s2", username: "david.povarsky@gmail.com", displayName: "david.povarsky@gmail.com")
+        XCTAssertEqual(a2.initials, "DP")
+        let a3 = ITorahAccount(subject: "s3", username: "davidpovarski1@gmail.com", displayName: "דוד פוברסקי")
+        XCTAssertEqual(a3.initials, "דפ")
+    }
 }

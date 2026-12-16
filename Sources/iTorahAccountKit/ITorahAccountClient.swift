@@ -163,9 +163,13 @@ public final class ITorahAccountClient: @unchecked Sendable {
         provider: String,
         intent: String,
         redirectURI: String,
+        bundle: String? = nil,
         bearerToken: String?
     ) async throws -> URL {
-        let body = ["intent": intent, "redirect_uri": redirectURI]
+        var body = ["intent": intent, "redirect_uri": redirectURI]
+        if let bundle, !bundle.isEmpty {
+            body["bundle"] = bundle
+        }
         let data = try await sendRaw(path: "/api/auth/providers/\(provider)/start", method: "POST", body: body, bearerToken: bearerToken)
         let decoded = try JSONDecoder().decode(ProviderStartResponse.self, from: data)
         guard let raw = decoded.authorizeURL, let url = URL(string: raw) else {

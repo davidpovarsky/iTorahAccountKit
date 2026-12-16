@@ -1,0 +1,8 @@
+"itorah.auth.error.invalidUsername" = "Enter a valid email address or username (at least 3 characters).";
+"itorah.auth.error.weakPassword" = "Password must be at least 8 characters long.";
+"itorah.auth.error.usernameTaken" = "This email or username is already registered. Try signing in instead.";
+"itorah.auth.error.invalidCredentials" = "Incorrect email/username or password. Please try again.";
+"itorah.auth.error.rateLimited" = "Too many attempts. Please wait a moment and try again.";
+"itorah.auth.error.unauthorized" = "Your session expired. Please sign in again.";
+"itorah.auth.error.network" = "Connection error: %@";
+"itorah.auth.error.server" = "Server error (HTTP %d: %@). Please retry.";

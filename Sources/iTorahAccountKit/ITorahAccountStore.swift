@@ -224,12 +224,14 @@ public final class ITorahAccountStore: ObservableObject {
     public func requestProviderAuthorizeURL(
         provider: String,
         intent: String = "link",
-        redirectURI: String = "itorahsettings://oauth/callback"
+        redirectURI: String = "itorahsettings://oauth/callback",
+        bundle: String? = nil
     ) async throws -> URL {
         try await client.startExternalProvider(
             provider: provider,
             intent: intent,
             redirectURI: redirectURI,
+            bundle: bundle,
             bearerToken: activeSession?.sessionToken
         )
     }
@@ -243,7 +245,8 @@ public final class ITorahAccountStore: ObservableObject {
         if let token = map["session_token"], !token.isEmpty,
            let subject = map["subject"], !subject.isEmpty {
             let name = map["account"] ?? "iTorah Account"
-            let acct = ITorahAccount(subject: subject, username: name, displayName: name, kind: "customer")
+            let uname = map["username"] ?? name
+            let acct = ITorahAccount(subject: subject, username: uname, displayName: name, kind: "customer")
             let sess = ITorahAccountSession(account: acct, sessionToken: token, pushLinked: activeSession?.pushLinked ?? false)
             upsertSession(sess, activate: true)
             if let pk = pushKeyProvider?(), !pk.isEmpty {

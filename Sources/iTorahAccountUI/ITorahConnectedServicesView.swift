@@ -53,6 +53,9 @@ public struct ITorahConnectedServicesView: View {
                 } else {
                     ForEach(sections, id: \.id) { section in
                         Section {
+                            if section.id == "google" && shouldShowConnectAllGoogle {
+                                connectAllGoogleRow
+                            }
                             ForEach(section.items) { provider in
                                 providerRow(provider)
                             }
@@ -105,6 +108,88 @@ public struct ITorahConnectedServicesView: View {
             }
         }
         .sensoryFeedback(.success, trigger: successHaptic)
+    }
+
+    private var googleProviders: [ITorahExternalProvider] {
+        store.providers.filter { $0.id == "google" || $0.id.hasPrefix("google_") }
+    }
+
+    private var shouldShowConnectAllGoogle: Bool {
+        let configured = googleProviders.filter(\.configured)
+        guard !configured.isEmpty else { return false }
+        return configured.contains { !$0.connected }
+    }
+
+    private var connectAllGoogleRow: some View {
+        Button {
+            Task { await connectAllGoogle() }
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [.blue, .indigo],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 38, height: 38)
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("itorah.services.googleConnectAll", bundle: .module)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text("itorah.services.googleConnectAllSubtitle", bundle: .module)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 8)
+
+                if busyProviderID == "google_all" {
+                    ProgressView()
+                } else {
+                    Text("itorah.services.connectAllAction", bundle: .module)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(Color.indigo))
+                }
+            }
+            .padding(.vertical, 4)
+        }
+        .buttonStyle(.plain)
+        .disabled(busyProviderID != nil)
+    }
+
+    private func connectAllGoogle() async {
+        errorMessage = nil
+        busyProviderID = "google_all"
+        defer { busyProviderID = nil }
+        do {
+            let intent = store.isSignedIn ? "link" : "login"
+            let authURL = try await store.requestProviderAuthorizeURL(
+                provider: "google",
+                intent: intent,
+                redirectURI: "itorahsettings://oauth/callback",
+                bundle: "all"
+            )
+            let callbackURL = try await ITorahOAuthSessionRunner.shared.run(url: authURL)
+            _ = await store.completeExternalOAuthCallback(callbackURL)
+            await showSuccess(NSLocalizedString("itorah.services.section.google", bundle: .module, comment: ""))
+        } catch {
+            let ns = error as NSError
+            if ns.domain == ASWebAuthenticationSessionErrorDomain && ns.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+                return
+            }
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func providerRow(_ provider: ITorahExternalProvider) -> some View {

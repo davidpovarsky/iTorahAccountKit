@@ -18,11 +18,18 @@ public struct ITorahAccount: Codable, Equatable, Hashable, Identifiable, Sendabl
     public var initials: String {
         let source = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         let fallback = username.trimmingCharacters(in: .whitespacesAndNewlines)
-        let text = source.isEmpty ? fallback : source
-        let parts = text.split { $0 == " " || $0 == "." || $0 == "_" || $0 == "-" || $0 == "@" }
+        let raw = source.isEmpty ? fallback : source
+        // Strip @domain from emails so "davidpovarski1@gmail.com" produces "D" (or "DP" for "david.povarsky@..."), never "DG".
+        let core: String
+        if let at = raw.firstIndex(of: "@") {
+            core = String(raw[..<at])
+        } else {
+            core = raw
+        }
+        let parts = core.split { $0 == " " || $0 == "." || $0 == "_" || $0 == "-" }
         let letters = parts.prefix(2).compactMap { $0.first.map { String($0).uppercased() } }.joined()
         if !letters.isEmpty { return letters }
-        return String(text.prefix(1)).uppercased()
+        return String(core.prefix(1)).uppercased()
     }
 
     enum CodingKeys: String, CodingKey {

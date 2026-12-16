@@ -1,0 +1,79 @@
+{
+  "" : {
+    "diagnostics" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/iTorahAccountUI-primary.dia",
+    "emit-module-dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/iTorahAccountUI-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/iTorahAccountUI-primary-emit-module.dia",
+    "pch" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/iTorahAccountUI-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/iTorahAccountUI-primary.swiftdeps"
+  },
+  "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/DerivedSources/resource_bundle_accessor.swift" : {
+    "const-values" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/resource_bundle_accessor.swiftconstvalues",
+    "dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/resource_bundle_accessor.d",
+    "diagnostics" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/resource_bundle_accessor.dia",
+    "index-unit-output-path" : "/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/resource_bundle_accessor.o",
+    "llvm-bc" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/resource_bundle_accessor.bc",
+    "object" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/resource_bundle_accessor.o",
+    "swift-dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/resource_bundle_accessor.swiftdeps",
+    "swiftmodule" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/resource_bundle_accessor~partial.swiftmodule"
+  },
+  "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/Sources/iTorahAccountUI/Animations.swift" : {
+    "const-values" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/Animations.swiftconstvalues",
+    "dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/Animations.d",
+    "diagnostics" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/Animations.dia",
+    "index-unit-output-path" : "/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/Animations.o",
+    "llvm-bc" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/Animations.bc",
+    "object" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/Animations.o",
+    "swift-dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/Animations.swiftdeps",
+    "swiftmodule" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/Animations~partial.swiftmodule"
+  },
+  "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/Sources/iTorahAccountUI/ITorahAccountAvatar.swift" : {
+    "const-values" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountAvatar.swiftconstvalues",
+    "dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountAvatar.d",
+    "diagnostics" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountAvatar.dia",
+    "index-unit-output-path" : "/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountAvatar.o",
+    "llvm-bc" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountAvatar.bc",
+    "object" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountAvatar.o",
+    "swift-dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountAvatar.swiftdeps",
+    "swiftmodule" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountAvatar~partial.swiftmodule"
+  },
+  "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/Sources/iTorahAccountUI/ITorahAccountSheet.swift" : {
+    "const-values" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountSheet.swiftconstvalues",
+    "dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountSheet.d",
+    "diagnostics" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountSheet.dia",
+    "index-unit-output-path" : "/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountSheet.o",
+    "llvm-bc" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountSheet.bc",
+    "object" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountSheet.o",
+    "swift-dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountSheet.swiftdeps",
+    "swiftmodule" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAccountSheet~partial.swiftmodule"
+  },
+  "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/Sources/iTorahAccountUI/ITorahAuthView.swift" : {
+    "const-values" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAuthView.swiftconstvalues",
+    "dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAuthView.d",
+    "diagnostics" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAuthView.dia",
+    "index-unit-output-path" : "/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAuthView.o",
+    "llvm-bc" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAuthView.bc",
+    "object" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAuthView.o",
+    "swift-dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAuthView.swiftdeps",
+    "swiftmodule" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahAuthView~partial.swiftmodule"
+  },
+  "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/Sources/iTorahAccountUI/ITorahConnectedServicesView.swift" : {
+    "const-values" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahConnectedServicesView.swiftconstvalues",
+    "dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahConnectedServicesView.d",
+    "diagnostics" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahConnectedServicesView.dia",
+    "index-unit-output-path" : "/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahConnectedServicesView.o",
+    "llvm-bc" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahConnectedServicesView.bc",
+    "object" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahConnectedServicesView.o",
+    "swift-dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahConnectedServicesView.swiftdeps",
+    "swiftmodule" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/ITorahConnectedServicesView~partial.swiftmodule"
+  },
+  "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/Sources/iTorahAccountUI/OAuthWebSessionRunner.swift" : {
+    "const-values" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/OAuthWebSessionRunner.swiftconstvalues",
+    "dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/OAuthWebSessionRunner.d",
+    "diagnostics" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/OAuthWebSessionRunner.dia",
+    "index-unit-output-path" : "/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/OAuthWebSessionRunner.o",
+    "llvm-bc" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/OAuthWebSessionRunner.bc",
+    "object" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/OAuthWebSessionRunner.o",
+    "swift-dependencies" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/OAuthWebSessionRunner.swiftdeps",
+    "swiftmodule" : "/Users/m1/builds/itorah-account-kit-20261216/iTorahAccountKit/.build/out/Intermediates.noindex/iTorahAccountKit.build/Debug/iTorahAccountUI-t.build/Objects-normal/arm64/OAuthWebSessionRunner~partial.swiftmodule"
+  }
+}

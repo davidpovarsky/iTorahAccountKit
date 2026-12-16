@@ -1,0 +1,4 @@
+module iTorahAccountKit {
+header "iTorahAccountKit-Swift.h"
+export *
+}

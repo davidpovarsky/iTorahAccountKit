@@ -1,0 +1,8 @@
+"itorah.auth.error.invalidUsername" = "הזן כתובת אימייל או שם משתמש תקין (לפחות 3 תווים).";
+"itorah.auth.error.weakPassword" = "הסיסמה חייבת להכיל לפחות 8 תווים.";
+"itorah.auth.error.usernameTaken" = "האימייל או שם המשתמש כבר רשום. נסה להתחבר לחשבון הקיים.";
+"itorah.auth.error.invalidCredentials" = "אימייל/שם משתמש או סיסמה שגויים. נסה שוב.";
+"itorah.auth.error.rateLimited" = "בוצעו יותר מדי ניסיונות. המתן רגע ונסה שוב.";
+"itorah.auth.error.unauthorized" = "פג תוקף ההתחברות. יש להתחבר מחדש.";
+"itorah.auth.error.network" = "שגיאת חיבור: %@";
+"itorah.auth.error.server" = "שגיאת שרת (HTTP %d: %@). נסה שוב.";

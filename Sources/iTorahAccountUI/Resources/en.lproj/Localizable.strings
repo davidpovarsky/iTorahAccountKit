@@ -40,3 +40,6 @@
 "itorah.services.disconnectConfirmTitle" = "Disconnect this service from your iTorah account?";
 "itorah.services.disconnectAction" = "Disconnect Service";
 "itorah.services.securityFooter" = "OAuth tokens are encrypted per-account on your iTorah server vault and never shared with third parties. You can disconnect any service at any time.";
+"itorah.services.googleConnectAll" = "Connect All Google Services";
+"itorah.services.googleConnectAllSubtitle" = "Google Account, Gmail, Calendar & Drive in one tap";
+"itorah.services.connectAllAction" = "Connect All";

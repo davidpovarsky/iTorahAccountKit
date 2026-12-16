@@ -40,3 +40,6 @@
 "itorah.services.disconnectConfirmTitle" = "לנתק שירות זה מחשבון iTorah שלך?";
 "itorah.services.disconnectAction" = "נתק שירות";
 "itorah.services.securityFooter" = "אסימוני ה־OAuth נשמרים מוצפנים בכספת האישית של חשבון iTorah בשרת שלך ואינם משותפים עם צד שלישי. ניתן לנתק כל שירות בכל רגע.";
+"itorah.services.googleConnectAll" = "חבר את כל שירותי Google";
+"itorah.services.googleConnectAllSubtitle" = "חשבון Google, Gmail, יומן ו־Drive בלחיצה אחת";
+"itorah.services.connectAllAction" = "חבר הכל";
