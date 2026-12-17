@@ -60,12 +60,13 @@ private struct ITorahSMCPCatalogCounts: Decodable {
 }
 
 @MainActor
-private func smcpDeviceRegistration(for store: ITorahAccountStore) -> ITorahSMCPDeviceRegistration? {
+private func smcpRegisteredSubject(for store: ITorahAccountStore) -> String? {
     guard let subject = store.activeSession?.id,
-          let defaults = UserDefaults(suiteName: store.configuration.appGroupID) else {
+          let defaults = UserDefaults(suiteName: store.configuration.appGroupID),
+          ITorahSMCPDeviceRegistration.load(subject: subject, from: defaults) != nil else {
         return nil
     }
-    return ITorahSMCPDeviceRegistration.load(subject: subject, from: defaults)
+    return subject
 }
 
 /// Native Apple-Settings-style AI Agents & MCP Connection screen:
@@ -77,7 +78,7 @@ public struct ITorahMCPHubView: View {
     @ObservedObject private var store: ITorahAccountStore
     @State private var copiedSlug: String?
     @State private var showMoreServers = false
-    @State private var deviceRegistration: ITorahSMCPDeviceRegistration?
+    @State private var registeredSubject: String?
     @State private var confirmRevoke: ITorahAuthorizedClient?
     @State private var revokingID: String?
     @State private var copyHaptic = 0
@@ -207,7 +208,7 @@ public struct ITorahMCPHubView: View {
     }
 
     private func smcpEndpointRow(_ ep: ITorahMCPEndpoint) -> some View {
-        let isInstalled = deviceRegistration != nil
+        let isInstalled = registeredSubject != nil && registeredSubject == store.activeSession?.id
         return HStack(spacing: 12) {
             ITorahShortcutsAppIcon(size: 34)
 
@@ -354,7 +355,7 @@ public struct ITorahMCPHubView: View {
     }
 
     private func refreshDeviceRegistration() {
-        deviceRegistration = smcpDeviceRegistration(for: store)
+        registeredSubject = smcpRegisteredSubject(for: store)
     }
 }
 
@@ -368,8 +369,8 @@ private struct ITorahSMCPDetailView: View {
     let endpoint: ITorahMCPEndpoint
 
     @State private var shortcutItem: ITorahSMCPShortcutItem = .fallback
-    @State private var deviceRegistration: ITorahSMCPDeviceRegistration?
-    @State private var catalogCounts: ITorahSMCPCatalogCounts?
+    @State private var registeredSubject: String?
+    @State private var catalogSnapshot: (token: String, counts: ITorahSMCPCatalogCounts)?
     @State private var catalogRequestID: UUID?
     @State private var triggerRequestID: UUID?
     @State private var isDownloading = false
@@ -380,7 +381,14 @@ private struct ITorahSMCPDetailView: View {
     @State private var hapticTrigger = 0
 
     private var isInstalled: Bool {
-        deviceRegistration != nil
+        registeredSubject != nil && registeredSubject == store.activeSession?.id
+    }
+
+    private var catalogCounts: ITorahSMCPCatalogCounts? {
+        guard let catalogSnapshot, catalogSnapshot.token == store.activeSession?.sessionToken else {
+            return nil
+        }
+        return catalogSnapshot.counts
     }
 
     private var isTriggering: Bool { triggerRequestID != nil }
@@ -581,7 +589,7 @@ private struct ITorahSMCPDetailView: View {
             await loadCatalog()
         }
         .task(id: store.activeSession?.sessionToken) {
-            catalogCounts = nil
+            catalogSnapshot = nil
             triggerRequestID = nil
             triggerNotice = nil
             errorMessage = nil
@@ -694,11 +702,11 @@ private struct ITorahSMCPDetailView: View {
     }
 
     private func refreshStatus() async {
-        deviceRegistration = smcpDeviceRegistration(for: store)
+        registeredSubject = smcpRegisteredSubject(for: store)
         let requestID = UUID()
         catalogRequestID = requestID
         guard let token = store.activeSession?.sessionToken else {
-            catalogCounts = nil
+            catalogSnapshot = nil
             return
         }
         let counts = try? await ITorahSMCPCatalogCounts.load(token: token)
@@ -707,7 +715,7 @@ private struct ITorahSMCPDetailView: View {
               store.activeSession?.sessionToken == token else {
             return
         }
-        catalogCounts = counts
+        catalogSnapshot = counts.map { (token, $0) }
     }
 }
 
