@@ -11,6 +11,7 @@ public struct ITorahConnectedServicesView: View {
     @State private var successProviderTitle: String?
     @State private var confirmDisconnect: ITorahExternalProvider?
     @State private var successHaptic = 0
+    @State private var newlyConnectedIDs: Set<String> = []
     @State private var appleLinkCoordinator: AppleSignInCoordinator?
     @State private var credentialTarget: CredentialConnectTarget?
 
@@ -104,6 +105,7 @@ public struct ITorahConnectedServicesView: View {
                     store: store,
                     target: target
                 ) { successTitle in
+                    markNewlyConnected(target.bundle == "all" ? icloudProviders.map(\.id) : [target.providerID])
                     Task { await showSuccess(successTitle) }
                 }
             }
@@ -225,6 +227,7 @@ public struct ITorahConnectedServicesView: View {
             )
             let callbackURL = try await ITorahOAuthSessionRunner.shared.run(url: authURL)
             _ = await store.completeExternalOAuthCallback(callbackURL)
+            markNewlyConnected(googleProviders.map(\.id))
             await showSuccess(NSLocalizedString("itorah.services.section.google", bundle: .module, comment: ""))
         } catch {
             let ns = error as NSError
@@ -244,9 +247,11 @@ public struct ITorahConnectedServicesView: View {
                     Text(provider.localizedTitle)
                         .font(.body.weight(.semibold))
                     if provider.connected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.green)
+                        ITorahInlineCheckmarkBadge(
+                            animateOnAppear: newlyConnectedIDs.contains(provider.id),
+                            size: 18
+                        )
+                        .id("svc-check-\(provider.id)-\(newlyConnectedIDs.contains(provider.id))")
                     }
                 }
                 if let email = provider.connectedEmail, !email.isEmpty, provider.connected {
@@ -334,7 +339,8 @@ public struct ITorahConnectedServicesView: View {
                                 email: creds.email,
                                 linkToActiveAccount: store.isSignedIn
                             )
-                            await showSuccess(provider.localizedTitle)
+                            markNewlyConnected([provider.id])
+                await showSuccess(provider.localizedTitle)
                         } catch {
                             errorMessage = error.localizedDescription
                         }
@@ -361,7 +367,8 @@ public struct ITorahConnectedServicesView: View {
             )
             let callbackURL = try await ITorahOAuthSessionRunner.shared.run(url: authURL)
             _ = await store.completeExternalOAuthCallback(callbackURL)
-            await showSuccess(provider.localizedTitle)
+            markNewlyConnected([provider.id])
+                await showSuccess(provider.localizedTitle)
         } catch {
             let ns = error as NSError
             if ns.domain == ASWebAuthenticationSessionErrorDomain && ns.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
@@ -379,6 +386,12 @@ public struct ITorahConnectedServicesView: View {
             try await store.disconnectProvider(provider.id)
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func markNewlyConnected(_ ids: [String]) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
+            for id in ids { newlyConnectedIDs.insert(id) }
         }
     }
 

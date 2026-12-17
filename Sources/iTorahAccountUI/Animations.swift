@@ -118,3 +118,73 @@ struct ITorahAuthSuccessOverlay: View {
         }
     }
 }
+
+
+/// Crisp inline animated green checkmark badge for connected service / account rows
+/// (spring scale + stroke-trim draw-in + halo pulse, always LTR so never mirrored in Hebrew RTL).
+public struct ITorahInlineCheckmarkBadge: View {
+    public var animateOnAppear: Bool
+    public var size: CGFloat
+
+    @State private var circleScale: CGFloat = 1.0
+    @State private var checkTrim: CGFloat = 1.0
+    @State private var haloScale: CGFloat = 1.0
+    @State private var haloOpacity: Double = 0.0
+
+    public init(animateOnAppear: Bool = false, size: CGFloat = 20) {
+        self.animateOnAppear = animateOnAppear
+        self.size = size
+    }
+
+    public var body: some View {
+        ZStack {
+            Circle()
+                .stroke(Color.green.opacity(0.45), lineWidth: 1.8)
+                .frame(width: size, height: size)
+                .scaleEffect(haloScale)
+                .opacity(haloOpacity)
+
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.22, green: 0.84, blue: 0.44),
+                            Color(red: 0.14, green: 0.72, blue: 0.34),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: size, height: size)
+                .scaleEffect(circleScale)
+
+            ITorahCheckmarkShape()
+                .trim(from: 0, to: checkTrim)
+                .stroke(
+                    Color.white,
+                    style: StrokeStyle(lineWidth: max(2.0, size * 0.11), lineCap: .round, lineJoin: .round)
+                )
+                .frame(width: size * 0.78, height: size * 0.78)
+                .scaleEffect(circleScale)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .onAppear {
+            guard animateOnAppear else { return }
+            circleScale = 0.45
+            checkTrim = 0
+            haloScale = 0.85
+            haloOpacity = 0.7
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.62)) {
+                circleScale = 1.0
+            }
+            withAnimation(.easeOut(duration: 0.32).delay(0.08)) {
+                checkTrim = 1.0
+            }
+            withAnimation(.easeOut(duration: 0.62).delay(0.06)) {
+                haloScale = 1.65
+                haloOpacity = 0
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
