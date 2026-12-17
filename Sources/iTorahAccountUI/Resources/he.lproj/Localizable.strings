@@ -65,9 +65,7 @@
 "itorah.mcp.srv.lorvex" = "Lorvex";
 "itorah.services.section.icloud" = "Apple iCloud";
 "itorah.services.section.communication" = "תקשורת ומדיה";
-"itorah.services.icloudConnectAll" = "חבר את כל שירותי iCloud";
-"itorah.services.icloudConnectAllSubtitle" = "דואר, יומן, אנשי קשר ותזכורות בלחיצה אחת";
-"itorah.credentials.icloudHint" = "הזן את Apple ID וסיסמה ייעודית ליישומים מ־account.apple.com";
+"itorah.credentials.icloudHint" = "יש ליצור סיסמה ייעודית ליישום באתר account.apple.com. אין להזין את הסיסמה הראשית של חשבון Apple. לביטול הגישה יש לעבור להגדרות הכניסה והאבטחה באתר.";
 "itorah.credentials.tokenHint" = "האסימון יאומת ישירות מול השירות ויישמר מוצפן בכספת החשבון";
 "itorah.credentials.appleIDPlaceholder" = "אימייל Apple ID";
 "itorah.credentials.appPasswordPlaceholder" = "סיסמה ייעודית ליישומים (xxxx-xxxx-xxxx-xxxx)";
@@ -99,3 +97,9 @@
 "itorah.mcp.smcpDetail.triggering" = "מפעיל ברקע דרך טריגר ההתראות...";
 "itorah.mcp.smcpDetail.triggerSent" = "נשלחה התראה שקטה להפעלת הקיצור ברקע";
 "itorah.mcp.smcpDetail.triggerCompleted" = "הקיצור רץ ברקע והקטלוג עודכן";
+"itorah.services.icloudScope" = "כניסה עם Apple מקשרת את הזהות בלבד. הרשאות המכשיר נפרדות מחיבור שירותי iCloud לשרת.";
+"itorah.services.devicePermissions" = "הרשאות המכשיר";
+"itorah.services.unavailable" = "לא זמין";
+"itorah.services.unconfirmed" = "החיבור לא אושר. יש לרענן את מצב השירות ולנסות שוב.";
+"itorah.credentials.revokeApple" = "איך יוצרים או מבטלים סיסמה ייעודית ליישום";
+"itorah.credentials.appleConsent" = "אני מאשר לשלוח את כתובת הדוא״ל של חשבון Apple ואת הסיסמה הייעודית לשרת iTorah לצורך חיבור השירות הזה.";

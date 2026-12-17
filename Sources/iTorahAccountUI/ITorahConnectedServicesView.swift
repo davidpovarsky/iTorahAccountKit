@@ -15,8 +15,19 @@ public struct ITorahConnectedServicesView: View {
     @State private var appleLinkCoordinator: AppleSignInCoordinator?
     @State private var credentialTarget: CredentialConnectTarget?
 
+    private let devicePermissions: (() -> AnyView)?
+
     public init(store: ITorahAccountStore = .shared) {
         self.store = store
+        self.devicePermissions = nil
+    }
+
+    public init<Destination: View>(
+        store: ITorahAccountStore,
+        @ViewBuilder devicePermissions: @escaping () -> Destination
+    ) {
+        self.store = store
+        self.devicePermissions = { AnyView(devicePermissions()) }
     }
 
     private var sections: [(id: String, titleKey: LocalizedStringKey, items: [ITorahExternalProvider])] {
@@ -57,8 +68,22 @@ public struct ITorahConnectedServicesView: View {
                 } else {
                     ForEach(sections, id: \.id) { section in
                         Section {
-                            if section.id == "icloud" && shouldShowConnectAllICloud {
-                                connectAllICloudRow
+                            if section.id == "icloud" {
+                                Text("itorah.services.icloudScope", bundle: .module)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                if let devicePermissions {
+                                    NavigationLink(destination: devicePermissions()) {
+                                        Label {
+                                            Text("itorah.services.devicePermissions", bundle: .module)
+                                        } icon: {
+                                            Image(systemName: "hand.raised")
+                                        }
+                                    }
+                                }
+                                Link(destination: URL(string: "https://support.apple.com/102654")!) {
+                                    Text("itorah.credentials.revokeApple", bundle: .module)
+                                }
                             }
                             if section.id == "google" && shouldShowConnectAllGoogle {
                                 connectAllGoogleRow
@@ -105,7 +130,7 @@ public struct ITorahConnectedServicesView: View {
                     store: store,
                     target: target
                 ) { successTitle in
-                    markNewlyConnected(target.bundle == "all" ? icloudProviders.map(\.id) : [target.providerID])
+                    markNewlyConnected([target.providerID])
                     Task { await showSuccess(successTitle) }
                 }
             }
@@ -119,53 +144,6 @@ public struct ITorahConnectedServicesView: View {
             }
         }
         .sensoryFeedback(.success, trigger: successHaptic)
-    }
-
-    private var icloudProviders: [ITorahExternalProvider] {
-        store.providers.filter { $0.id.hasPrefix("icloud_") }
-    }
-
-    private var shouldShowConnectAllICloud: Bool {
-        let configured = icloudProviders.filter(\.configured)
-        guard !configured.isEmpty, store.isSignedIn else { return false }
-        return configured.contains { !$0.connected }
-    }
-
-    private var connectAllICloudRow: some View {
-        Button {
-            credentialTarget = CredentialConnectTarget(
-                providerID: "icloud",
-                title: NSLocalizedString("itorah.services.section.icloud", bundle: .module, comment: ""),
-                credentialKind: "icloud_app_password",
-                helpURL: URL(string: "https://account.apple.com/account/manage/section/security"),
-                bundle: "all"
-            )
-        } label: {
-            HStack(spacing: 12) {
-                ITorahExternalBrandIcon("icloud", size: 36)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("itorah.services.icloudConnectAll", bundle: .module)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text("itorah.services.icloudConnectAllSubtitle", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 8)
-
-                Text("itorah.services.connectAllAction", bundle: .module)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(Color.blue))
-            }
-            .padding(.vertical, 4)
-        }
-        .buttonStyle(.plain)
-        .disabled(busyProviderID != nil)
     }
 
     private var googleProviders: [ITorahExternalProvider] {
@@ -226,8 +204,13 @@ public struct ITorahConnectedServicesView: View {
                 bundle: "all"
             )
             let callbackURL = try await ITorahOAuthSessionRunner.shared.run(url: authURL)
-            _ = await store.completeExternalOAuthCallback(callbackURL)
-            markNewlyConnected(googleProviders.map(\.id))
+            guard await store.completeExternalOAuthCallback(callbackURL) != nil,
+                  googleProviders.filter(\.configured).allSatisfy(\.connected),
+                  googleProviders.contains(where: \.connected) else {
+                errorMessage = NSLocalizedString("itorah.services.unconfirmed", bundle: .module, comment: "")
+                return
+            }
+            markNewlyConnected(googleProviders.filter(\.connected).map(\.id))
             await showSuccess(NSLocalizedString("itorah.services.section.google", bundle: .module, comment: ""))
         } catch {
             let ns = error as NSError
@@ -274,7 +257,7 @@ public struct ITorahConnectedServicesView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-            } else if provider.configured {
+            } else if provider.configured && supportsConnection(provider) {
                 Button {
                     Task { await connect(provider) }
                 } label: {
@@ -286,7 +269,7 @@ public struct ITorahConnectedServicesView: View {
                 .controlSize(.small)
                 .disabled(!store.isSignedIn && !provider.supportsLogin)
             } else {
-                Text("itorah.services.setupPending", bundle: .module)
+                Text(provider.category == "icloud" ? "itorah.services.unavailable" : "itorah.services.setupPending", bundle: .module)
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
@@ -297,17 +280,13 @@ public struct ITorahConnectedServicesView: View {
         .padding(.vertical, 4)
     }
 
-    private func iconTint(for provider: ITorahExternalProvider) -> Color {
-        switch provider.id {
-        case "apple": return .primary
-        case "google", "google_drive": return .blue
-        case "google_gmail": return .red
-        case "google_calendar": return .orange
-        case "github": return .purple
-        case "asana": return .pink
-        case "microsoft": return .cyan
-        default: return .indigo
+    private func supportsConnection(_ provider: ITorahExternalProvider) -> Bool {
+        if provider.id == "apple" { return provider.supportsLogin }
+        if provider.category == "icloud" || provider.id.hasPrefix("icloud") || provider.credentialKind == "icloud_app_password" {
+            return ["icloud_mail", "icloud_calendar", "icloud_contacts"].contains(provider.id)
+                && provider.isCredentialBased && provider.credentialKind == "icloud_app_password"
         }
+        return true
     }
 
     private func connect(_ provider: ITorahExternalProvider) async {
@@ -315,21 +294,27 @@ public struct ITorahConnectedServicesView: View {
         busyProviderID = provider.id
         defer { busyProviderID = nil }
 
-        if provider.isCredentialBased {
+        guard provider.configured, supportsConnection(provider) else { return }
+        if provider.id != "apple", provider.isCredentialBased {
+            guard let subject = store.activeAccount?.subject else { return }
             credentialTarget = CredentialConnectTarget(
                 providerID: provider.id,
                 title: provider.localizedTitle,
                 credentialKind: provider.credentialKind ?? "api_token",
-                helpURL: provider.credentialHelpURL.flatMap(URL.init(string:)),
-                bundle: nil
+                helpURL: provider.credentialKind == "icloud_app_password"
+                    ? URL(string: "https://account.apple.com/")
+                    : provider.credentialHelpURL.flatMap(URL.init(string:)).flatMap { $0.scheme == "https" ? $0 : nil },
+                subject: subject
             )
             return
         }
 
         if provider.id == "apple" {
+            let initialSubject = store.activeAccount?.subject
             let coord = AppleSignInCoordinator { result in
                 Task { @MainActor in
                     self.appleLinkCoordinator = nil
+                    guard store.activeAccount?.subject == initialSubject else { return }
                     switch result {
                     case .success(let creds):
                         do {
@@ -339,8 +324,7 @@ public struct ITorahConnectedServicesView: View {
                                 email: creds.email,
                                 linkToActiveAccount: store.isSignedIn
                             )
-                            markNewlyConnected([provider.id])
-                await showSuccess(provider.localizedTitle)
+                            await confirmConnection(provider)
                         } catch {
                             errorMessage = error.localizedDescription
                         }
@@ -366,9 +350,11 @@ public struct ITorahConnectedServicesView: View {
                 redirectURI: "itorahsettings://oauth/callback"
             )
             let callbackURL = try await ITorahOAuthSessionRunner.shared.run(url: authURL)
-            _ = await store.completeExternalOAuthCallback(callbackURL)
-            markNewlyConnected([provider.id])
-                await showSuccess(provider.localizedTitle)
+            guard await store.completeExternalOAuthCallback(callbackURL) != nil else {
+                errorMessage = NSLocalizedString("itorah.services.unconfirmed", bundle: .module, comment: "")
+                return
+            }
+            await confirmConnection(provider)
         } catch {
             let ns = error as NSError
             if ns.domain == ASWebAuthenticationSessionErrorDomain && ns.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
@@ -376,6 +362,15 @@ public struct ITorahConnectedServicesView: View {
             }
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func confirmConnection(_ provider: ITorahExternalProvider) async {
+        guard store.providers.contains(where: { $0.id == provider.id && $0.connected }) else {
+            errorMessage = NSLocalizedString("itorah.services.unconfirmed", bundle: .module, comment: "")
+            return
+        }
+        markNewlyConnected([provider.id])
+        await showSuccess(provider.localizedTitle)
     }
 
     private func disconnect(_ provider: ITorahExternalProvider) async {
@@ -472,8 +467,8 @@ struct CredentialConnectTarget: Identifiable, Sendable {
     let title: String
     let credentialKind: String
     let helpURL: URL?
-    let bundle: String?
-    var id: String { providerID + ":" + (bundle ?? "single") }
+    let subject: String
+    var id: String { providerID }
 }
 
 private struct ITorahCredentialConnectSheet: View {
@@ -485,15 +480,18 @@ private struct ITorahCredentialConnectSheet: View {
     @State private var appleID: String = ""
     @State private var appPassword: String = ""
     @State private var apiToken: String = ""
+    @State private var consent = false
     @State private var isSubmitting = false
     @State private var errorMessage: String?
 
     private var isICloud: Bool { target.credentialKind == "icloud_app_password" }
 
     private var canSubmit: Bool {
-        guard !isSubmitting else { return false }
+        guard !isSubmitting, store.activeAccount?.subject == target.subject else { return false }
         if isICloud {
-            return appleID.contains("@") && appPassword.trimmingCharacters(in: .whitespacesAndNewlines).count >= 12
+            let password = appPassword.trimmingCharacters(in: .whitespacesAndNewlines)
+            return consent && appleID.contains("@")
+                && password.range(of: "^[a-z]{4}(-[a-z]{4}){3}$", options: .regularExpression) != nil
         }
         return apiToken.trimmingCharacters(in: .whitespacesAndNewlines).count >= 10
     }
@@ -536,6 +534,9 @@ private struct ITorahCredentialConnectSheet: View {
                         }
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        Toggle(isOn: $consent) {
+                            Text("itorah.credentials.appleConsent", bundle: .module)
+                        }
                     } else {
                         SecureField(
                             text: $apiToken,
@@ -556,10 +557,11 @@ private struct ITorahCredentialConnectSheet: View {
                 if let helpURL = target.helpURL {
                     Section {
                         Link(destination: helpURL) {
-                            Label(
-                                isICloud ? "itorah.credentials.openApplePortal" : "itorah.credentials.openTokenPortal",
-                                systemImage: "arrow.up.right.square"
-                            )
+                            Label {
+                                Text(isICloud ? "itorah.credentials.openApplePortal" : "itorah.credentials.openTokenPortal", bundle: .module)
+                            } icon: {
+                                Image(systemName: "arrow.up.right.square")
+                            }
                         }
                     }
                 }
@@ -599,33 +601,48 @@ private struct ITorahCredentialConnectSheet: View {
                     } label: {
                         Text("itorah.common.close", bundle: .module)
                     }
+                    .disabled(isSubmitting)
                 }
             }
-            .onAppear {
-                if isICloud, appleID.isEmpty,
-                   let u = store.activeAccount?.username, u.contains("@") {
-                    appleID = u
-                }
+            .interactiveDismissDisabled(isSubmitting)
+            .onChange(of: store.activeAccount?.subject) { _, subject in
+                if subject != target.subject { dismiss() }
+            }
+            .onDisappear {
+                appleID = ""
+                appPassword = ""
+                apiToken = ""
+                consent = false
             }
         }
     }
 
     private func submit() async {
+        guard canSubmit else { return }
         errorMessage = nil
         isSubmitting = true
-        defer { isSubmitting = false }
+        defer {
+            isSubmitting = false
+            consent = false
+            appPassword = ""
+            apiToken = ""
+        }
         do {
             try await store.connectCredentialsProvider(
                 target.providerID,
                 appleID: isICloud ? appleID.trimmingCharacters(in: .whitespacesAndNewlines) : nil,
                 appPassword: isICloud ? appPassword.trimmingCharacters(in: .whitespacesAndNewlines) : nil,
-                apiToken: isICloud ? nil : apiToken.trimmingCharacters(in: .whitespacesAndNewlines),
-                bundle: target.bundle
+                apiToken: isICloud ? nil : apiToken.trimmingCharacters(in: .whitespacesAndNewlines)
             )
+            guard store.activeAccount?.subject == target.subject,
+                  store.providers.contains(where: { $0.id == target.providerID && $0.connected }) else {
+                errorMessage = NSLocalizedString("itorah.services.unconfirmed", bundle: .module, comment: "")
+                return
+            }
             dismiss()
             onConnected(target.title)
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = NSLocalizedString("itorah.services.unconfirmed", bundle: .module, comment: "")
         }
     }
 }
