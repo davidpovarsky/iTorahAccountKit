@@ -96,3 +96,6 @@
 "itorah.mcp.smcpDetail.runFirstTime" = "Run Shortcut to Verify & Sync";
 "itorah.mcp.smcpDetail.downloadFailed" = "Failed to download the shortcut file. Please try again.";
 "itorah.mcp.smcpDetail.footer" = "Choose Shortcuts in the share sheet to add iTorah SMCP. On its first run, the shortcut automatically registers as installed and syncs your catalog.";
+"itorah.mcp.smcpDetail.triggering" = "Triggering silently in background...";
+"itorah.mcp.smcpDetail.triggerSent" = "Silent notification trigger sent";
+"itorah.mcp.smcpDetail.triggerCompleted" = "Shortcut ran in background and catalog synced";

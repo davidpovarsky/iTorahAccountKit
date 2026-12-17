@@ -24,7 +24,7 @@ private struct ITorahSMCPShortcutItem: Identifiable, Decodable, Equatable, Senda
         id: "unified",
         name: "iTorah SMCP",
         filename: "iTorah-SMCP.shortcut",
-        version: "2.0",
+        version: "2.1",
         downloadURL: "https://mcp.itorah.pp.ua/smcp-api/shortcuts/iTorah-SMCP.shortcut",
         icloudURL: nil,
         importURL: "https://mcp.itorah.pp.ua/smcp-api/shortcuts/iTorah-SMCP.shortcut",
@@ -69,7 +69,7 @@ private struct ITorahSMCPInstallStatus: Decodable, Equatable, Sendable {
         return ITorahSMCPInstallStatus(
             installed: true,
             shortcutName: defaults.string(forKey: "itorah.smcp.shortcut.name") ?? "iTorah SMCP",
-            shortcutVersion: defaults.string(forKey: "itorah.smcp.shortcut.version") ?? "2.0",
+            shortcutVersion: defaults.string(forKey: "itorah.smcp.shortcut.version") ?? "2.1",
             installedAt: installedAt > 0 ? installedAt : nil,
             lastRunAt: lastRunAt > 0 ? lastRunAt : nil,
             runCount: max(count, 1),
@@ -403,6 +403,8 @@ private struct ITorahSMCPDetailView: View {
     @State private var shortcutItem: ITorahSMCPShortcutItem = .fallback
     @State private var status: ITorahSMCPInstallStatus?
     @State private var isDownloading = false
+    @State private var isTriggering = false
+    @State private var triggerNotice: String?
     @State private var copiedURL = false
     @State private var shareFileURL: URL?
     @State private var errorMessage: String?
@@ -557,20 +559,35 @@ private struct ITorahSMCPDetailView: View {
                 }
 
                 Button {
-                    runUnifiedShortcut()
+                    Task { await triggerViaSilentPush() }
                 } label: {
-                    Label {
-                        Text(
-                            isInstalled
-                                ? "itorah.mcp.smcpDetail.runSyncNow"
-                                : "itorah.mcp.smcpDetail.runFirstTime",
-                            bundle: .module
-                        )
-                    } icon: {
-                        Image(systemName: "play.circle.fill")
-                            .foregroundStyle(.indigo)
+                    HStack(spacing: 10) {
+                        if isTriggering {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(.indigo)
+                        } else {
+                            Image(systemName: "bell.badge.waveform.fill")
+                                .foregroundStyle(.indigo)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(
+                                isTriggering
+                                    ? "itorah.mcp.smcpDetail.triggering"
+                                    : (isInstalled
+                                        ? "itorah.mcp.smcpDetail.runSyncNow"
+                                        : "itorah.mcp.smcpDetail.runFirstTime"),
+                                bundle: .module
+                            )
+                            if let triggerNotice {
+                                Text(triggerNotice)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
+                .disabled(isTriggering)
                 .accessibilityIdentifier("itorah.mcp.smcpShortcut.runNow")
             } header: {
                 Text("itorah.mcp.smcpDetail.shortcutHeader", bundle: .module)
@@ -641,11 +658,35 @@ private struct ITorahSMCPDetailView: View {
         }
     }
 
-    private func runUnifiedShortcut() {
-        let encoded = shortcutItem.name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "iTorah%20SMCP"
-        guard let url = URL(string: "shortcuts://run-shortcut?name=\(encoded)") else { return }
-        hapticTrigger += 1
-        UIApplication.shared.open(url)
+    private func triggerViaSilentPush() async {
+        errorMessage = nil
+        triggerNotice = nil
+        isTriggering = true
+        defer { isTriggering = false }
+
+        let prevCount = status?.runCount ?? 0
+        let prevLastRun = status?.lastRunAt ?? 0
+        let wasInstalled = isInstalled
+
+        do {
+            try await store.triggerSMCPShortcutViaNotification()
+            hapticTrigger += 1
+            triggerNotice = NSLocalizedString("itorah.mcp.smcpDetail.triggerSent", bundle: .module, comment: "")
+
+            for _ in 0..<20 {
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                await refreshStatus()
+                let newCount = status?.runCount ?? 0
+                let newLastRun = status?.lastRunAt ?? 0
+                if newCount > prevCount || newLastRun > prevLastRun || (!wasInstalled && isInstalled) {
+                    hapticTrigger += 1
+                    triggerNotice = NSLocalizedString("itorah.mcp.smcpDetail.triggerCompleted", bundle: .module, comment: "")
+                    return
+                }
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func refreshAll() async {

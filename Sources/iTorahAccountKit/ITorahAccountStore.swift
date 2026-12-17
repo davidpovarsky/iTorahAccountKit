@@ -2,6 +2,9 @@ import Foundation
 #if canImport(UIKit)
 import UIKit
 #endif
+#if canImport(UserNotifications)
+import UserNotifications
+#endif
 
 @MainActor
 public final class ITorahAccountStore: ObservableObject {
@@ -24,6 +27,7 @@ public final class ITorahAccountStore: ObservableObject {
     private var client: ITorahAccountClient
     private var vault: SharedKeychainVault
     private var pushKeyProvider: (@MainActor () -> String?)?
+    private var smcpTriggerHandler: (@Sendable () async throws -> Void)?
 
     public init(configuration: ITorahAccountConfiguration = .init()) {
         self.configuration = configuration
@@ -51,6 +55,56 @@ public final class ITorahAccountStore: ObservableObject {
 
     public func setPushKeyProvider(_ provider: @escaping @MainActor () -> String?) {
         self.pushKeyProvider = provider
+    }
+
+    /// Registers the host app's silent local notification trigger (e.g. `iTorahShortcutsKit`
+    /// `iTorahHostBridge.submit` with `.silent` delivery) so tapping Sync/Run inside the app
+    /// wakes `iTorah SMCP` in the background via its `WFNotificationTrigger` without opening
+    /// Apple's Shortcuts app.
+    public func setSMCPTriggerHandler(_ handler: @escaping @Sendable () async throws -> Void) {
+        self.smcpTriggerHandler = handler
+    }
+
+    /// Fires a silent local notification trigger so `iTorah SMCP` runs automatically in the
+    /// background via iOS notification automation without launching the Shortcuts app.
+    public func triggerSMCPShortcutViaNotification() async throws {
+        if let handler = smcpTriggerHandler {
+            try await handler()
+            return
+        }
+        #if canImport(UserNotifications)
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        if settings.authorizationStatus == .notDetermined {
+            let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            guard granted else {
+                throw NSError(
+                    domain: "ITorahSMCP",
+                    code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Notification permission is required to trigger iTorah SMCP in the background.", comment: "")]
+                )
+            }
+        } else if ![.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) {
+            throw NSError(
+                domain: "ITorahSMCP",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Enable notifications for iTorah Account in Settings to run iTorah SMCP automatically.", comment: "")]
+            )
+        }
+        let content = UNMutableNotificationContent()
+        content.title = "SMCP: Sync"
+        content.body = "iTorah SMCP"
+        content.interruptionLevel = .passive
+        content.sound = nil
+        content.userInfo = ["itorah_smcp_local_trigger": true]
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.25, repeats: false)
+        let request = UNNotificationRequest(
+            identifier: "com.itorah.smcp.local-trigger.\(UUID().uuidString)",
+            content: content,
+            trigger: trigger
+        )
+        try await center.add(request)
+        #endif
     }
 
     public func reloadFromSharedKeychain() {
