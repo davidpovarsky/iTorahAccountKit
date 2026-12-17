@@ -84,3 +84,15 @@
 "itorah.mcp.smcpShortcut.syncTitle" = "סנכרון קטלוג קיצורים";
 "itorah.mcp.smcpShortcuts.install" = "התקנה";
 "itorah.mcp.smcpShortcuts.installed" = "נפתח";
+"itorah.mcp.smcpShortcuts.verifiedInstalled" = "מותקן";
+"itorah.mcp.smcpDetail.endpointHeader" = "כתובת שרת MCP";
+"itorah.mcp.smcpDetail.shortcutHeader" = "קיצור הדרך במכשיר";
+"itorah.mcp.smcpDetail.installedSubtitle" = "מותקן ומאומת במכשיר";
+"itorah.mcp.smcpDetail.notInstalledSubtitle" = "קיצור אחד לברידג׳ אוטומטי וסנכרון קטלוג";
+"itorah.mcp.smcpDetail.reinstall" = "התקנה מחדש";
+"itorah.mcp.smcpDetail.lastRun" = "הרצה אחרונה";
+"itorah.mcp.smcpDetail.syncedCatalog" = "שרתים / כלים מסונכרנים";
+"itorah.mcp.smcpDetail.runSyncNow" = "הרץ סנכרון קטלוג עכשיו";
+"itorah.mcp.smcpDetail.runFirstTime" = "הרץ קיצור לאימות התקנה וסנכרון";
+"itorah.mcp.smcpDetail.downloadFailed" = "הורדת קובץ הקיצור נכשלה. נסה שוב.";
+"itorah.mcp.smcpDetail.footer" = "בחר ״קיצורים״ בחלון השיתוף כדי להוסיף את iTorah SMCP. בהרצה הראשונה הקיצור רושם אוטומטית שהוא מותקן ומסנכרן את הקיצורים שלך.";

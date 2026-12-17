@@ -6,62 +6,30 @@ private struct ITorahSMCPShortcutItem: Identifiable, Decodable, Equatable, Senda
     let id: String
     let name: String
     let filename: String
+    let version: String?
     let downloadURL: String
+    let icloudURL: String?
     let importURL: String
     let sizeBytes: Int?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, filename
+        case id, name, filename, version
         case downloadURL = "download_url"
+        case icloudURL = "icloud_url"
         case importURL = "import_url"
         case sizeBytes = "size_bytes"
     }
 
-    var titleKey: LocalizedStringKey {
-        switch id {
-        case "bridge": return "itorah.mcp.smcpShortcut.bridgeTitle"
-        case "sync": return "itorah.mcp.smcpShortcut.syncTitle"
-        default: return LocalizedStringKey(name)
-        }
-    }
-
-    var accentColors: [Color] {
-        switch id {
-        case "bridge":
-            return [Color(red: 0.98, green: 0.31, blue: 0.54), Color(red: 0.48, green: 0.30, blue: 0.96)]
-        case "sync":
-            return [Color(red: 0.14, green: 0.76, blue: 0.94), Color(red: 0.14, green: 0.46, blue: 0.96)]
-        default:
-            return [.indigo, .purple]
-        }
-    }
-
-    var badgeSymbol: String {
-        switch id {
-        case "bridge": return "bolt.fill"
-        case "sync": return "arrow.triangle.2.circlepath"
-        default: return "square.stack.3d.up.fill"
-        }
-    }
-
-    static let fallback: [ITorahSMCPShortcutItem] = [
-        ITorahSMCPShortcutItem(
-            id: "bridge",
-            name: "iTorah SMCP Bridge",
-            filename: "iTorah-SMCP-Bridge.shortcut",
-            downloadURL: "https://mcp.itorah.pp.ua/smcp-api/shortcuts/iTorah-SMCP-Bridge.shortcut",
-            importURL: "shortcuts://import-shortcut?url=https%3A%2F%2Fmcp.itorah.pp.ua%2Fsmcp-api%2Fshortcuts%2FiTorah-SMCP-Bridge.shortcut&name=iTorah%20SMCP%20Bridge",
-            sizeBytes: nil
-        ),
-        ITorahSMCPShortcutItem(
-            id: "sync",
-            name: "iTorah SMCP Sync",
-            filename: "iTorah-SMCP-Sync.shortcut",
-            downloadURL: "https://mcp.itorah.pp.ua/smcp-api/shortcuts/iTorah-SMCP-Sync.shortcut",
-            importURL: "shortcuts://import-shortcut?url=https%3A%2F%2Fmcp.itorah.pp.ua%2Fsmcp-api%2Fshortcuts%2FiTorah-SMCP-Sync.shortcut&name=iTorah%20SMCP%20Sync",
-            sizeBytes: nil
-        ),
-    ]
+    static let fallback = ITorahSMCPShortcutItem(
+        id: "unified",
+        name: "iTorah SMCP",
+        filename: "iTorah-SMCP.shortcut",
+        version: "2.0",
+        downloadURL: "https://mcp.itorah.pp.ua/smcp-api/shortcuts/iTorah-SMCP.shortcut",
+        icloudURL: nil,
+        importURL: "https://mcp.itorah.pp.ua/smcp-api/shortcuts/iTorah-SMCP.shortcut",
+        sizeBytes: nil
+    )
 }
 
 private struct ITorahSMCPShortcutsEnvelope: Decodable {
@@ -69,21 +37,58 @@ private struct ITorahSMCPShortcutsEnvelope: Decodable {
     let shortcuts: [ITorahSMCPShortcutItem]?
 }
 
+private struct ITorahSMCPInstallStatus: Decodable, Equatable, Sendable {
+    let installed: Bool
+    let shortcutName: String?
+    let shortcutVersion: String?
+    let installedAt: TimeInterval?
+    let lastRunAt: TimeInterval?
+    let runCount: Int?
+    let serverCount: Int?
+    let toolCount: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case installed
+        case shortcutName = "shortcut_name"
+        case shortcutVersion = "shortcut_version"
+        case installedAt = "installed_at"
+        case lastRunAt = "last_run_at"
+        case runCount = "run_count"
+        case serverCount = "server_count"
+        case toolCount = "tool_count"
+    }
+
+    static func loadLocal(appGroupID: String = "group.com.itorah.shared") -> ITorahSMCPInstallStatus? {
+        guard let defaults = UserDefaults(suiteName: appGroupID),
+              defaults.bool(forKey: "itorah.smcp.shortcut.installed") else {
+            return nil
+        }
+        let installedAt = defaults.double(forKey: "itorah.smcp.shortcut.installedAt")
+        let lastRunAt = defaults.double(forKey: "itorah.smcp.shortcut.lastRunAt")
+        let count = defaults.integer(forKey: "itorah.smcp.shortcut.runCount")
+        return ITorahSMCPInstallStatus(
+            installed: true,
+            shortcutName: defaults.string(forKey: "itorah.smcp.shortcut.name") ?? "iTorah SMCP",
+            shortcutVersion: defaults.string(forKey: "itorah.smcp.shortcut.version") ?? "2.0",
+            installedAt: installedAt > 0 ? installedAt : nil,
+            lastRunAt: lastRunAt > 0 ? lastRunAt : nil,
+            runCount: max(count, 1),
+            serverCount: nil,
+            toolCount: nil
+        )
+    }
+}
+
 /// Native Apple-Settings-style AI Agents & MCP Connection screen:
 /// - 1-tap copy MCP server URLs (`https://mcp.itorah.pp.ua/<slug>`).
-/// - Animated SMCP Shortcuts installer right next to the SMCP server row (Bridge & Sync).
+/// - Tapping "Shortcuts MCP" opens the embedded SMCP detail screen with unified shortcut install & real AppIntent-verified status.
 /// - Live list of authorized AI agents/apps with 1-tap revoke.
 @MainActor
 public struct ITorahMCPHubView: View {
     @ObservedObject private var store: ITorahAccountStore
-    @Environment(\.openURL) private var openURL
     @State private var copiedSlug: String?
     @State private var showMoreServers = false
-    @State private var showSMCPShortcuts = false
-    @State private var smcpShortcuts: [ITorahSMCPShortcutItem] = ITorahSMCPShortcutItem.fallback
-    @State private var installingShortcutID: String?
-    @State private var installedShortcutIDs: Set<String> = []
-    @State private var shortcutBounceTrigger = 0
+    @State private var smcpStatus: ITorahSMCPInstallStatus?
     @State private var confirmRevoke: ITorahAuthorizedClient?
     @State private var revokingID: String?
     @State private var copyHaptic = 0
@@ -131,18 +136,15 @@ public struct ITorahMCPHubView: View {
 
             Section {
                 ForEach(primaryEndpoints) { ep in
-                    endpointRow(ep)
                     if ep.slug == "smcp" {
-                        smcpShortcutsDrawerRow
-                        if showSMCPShortcuts {
-                            ForEach(smcpShortcuts) { item in
-                                smcpShortcutInstallRow(item)
-                                    .transition(.asymmetric(
-                                        insertion: .opacity.combined(with: .move(edge: .top)).combined(with: .scale(scale: 0.96, anchor: .top)),
-                                        removal: .opacity
-                                    ))
-                            }
+                        NavigationLink {
+                            ITorahSMCPDetailView(store: store, endpoint: ep)
+                        } label: {
+                            smcpEndpointRow(ep)
                         }
+                        .accessibilityIdentifier("itorah.mcp.smcpRow")
+                    } else {
+                        endpointRow(ep)
                     }
                 }
             } header: {
@@ -185,11 +187,14 @@ public struct ITorahMCPHubView: View {
         .sensoryFeedback(.success, trigger: copyHaptic)
         .refreshable {
             await store.refreshConnections()
-            await loadSMCPShortcutsCatalog()
+            await refreshSMCPStatus()
         }
         .task {
             await store.refreshConnections()
-            await loadSMCPShortcutsCatalog()
+            await refreshSMCPStatus()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            Task { await refreshSMCPStatus() }
         }
         .confirmationDialog(
             Text("itorah.mcp.revokeConfirmTitle", bundle: .module),
@@ -212,197 +217,43 @@ public struct ITorahMCPHubView: View {
         }
     }
 
-    private var smcpShortcutsDrawerRow: some View {
-        Button {
-            shortcutBounceTrigger += 1
-            withAnimation(.spring(response: 0.36, dampingFraction: 0.78)) {
-                showSMCPShortcuts.toggle()
-            }
-        } label: {
-            HStack(spacing: 12) {
-                ITorahShortcutsAppIcon(size: 34)
-                    .scaleEffect(showSMCPShortcuts ? 1.04 : 1.0)
-                    .animation(.spring(response: 0.32, dampingFraction: 0.65), value: showSMCPShortcuts)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("itorah.mcp.smcpShortcuts.title", bundle: .module)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(.primary)
-                    Text("itorah.mcp.smcpShortcuts.subtitle", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 8)
-
-                HStack(spacing: 6) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [Color(red: 1.00, green: 0.34, blue: 0.55), Color(red: 0.24, green: 0.56, blue: 0.98)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .symbolEffect(.bounce, value: shortcutBounceTrigger)
-
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.tertiary)
-                        .rotationEffect(.degrees(showSMCPShortcuts ? 180 : 0))
-                        .animation(.spring(response: 0.32, dampingFraction: 0.76), value: showSMCPShortcuts)
-                }
-            }
-            .padding(.vertical, 3)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("itorah.mcp.smcpShortcutsDrawer")
-    }
-
-    private func smcpShortcutInstallRow(_ item: ITorahSMCPShortcutItem) -> some View {
-        let isInstalling = installingShortcutID == item.id
-        let isInstalled = installedShortcutIDs.contains(item.id)
-
+    private func smcpEndpointRow(_ ep: ITorahMCPEndpoint) -> some View {
+        let isInstalled = smcpStatus?.installed == true
         return HStack(spacing: 12) {
-            ZStack(alignment: .bottomTrailing) {
-                ITorahShortcutsAppIcon(size: 32)
-                Image(systemName: item.badgeSymbol)
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 15, height: 15)
-                    .background(
-                        Circle().fill(
-                            LinearGradient(
-                                colors: item.accentColors,
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    )
-                    .overlay(Circle().stroke(Color(uiColor: .secondarySystemGroupedBackground), lineWidth: 1.5))
-                    .offset(x: 3, y: 3)
-            }
-            .padding(.leading, 8)
-            .environment(\.layoutDirection, .leftToRight)
+            ITorahShortcutsAppIcon(size: 34)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.titleKey, bundle: .module)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Text(item.name)
-                    .font(.caption2.monospaced())
+                Text(localizedName(for: ep))
+                    .font(.body.weight(.medium))
+                Text(ep.url)
+                    .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .truncationMode(.middle)
                     .environment(\.layoutDirection, .leftToRight)
             }
 
             Spacer(minLength: 8)
 
-            Button {
-                Task { await installShortcut(item) }
-            } label: {
-                HStack(spacing: 5) {
-                    if isInstalling {
-                        ProgressView()
-                            .controlSize(.mini)
-                            .tint(.white)
-                    } else if isInstalled {
-                        ITorahInlineCheckmarkBadge(animateOnAppear: true, size: 16)
-                            .id("smcp-dl-check-\(item.id)")
-                        Text("itorah.mcp.smcpShortcuts.installed", bundle: .module)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.green)
-                    } else {
-                        Image(systemName: "square.and.arrow.down")
-                            .font(.caption.weight(.bold))
-                        Text("itorah.mcp.smcpShortcuts.install", bundle: .module)
-                            .font(.caption.weight(.semibold))
-                    }
+            if isInstalled {
+                HStack(spacing: 4) {
+                    ITorahInlineCheckmarkBadge(animateOnAppear: false, size: 15)
+                    Text("itorah.mcp.smcpShortcuts.verifiedInstalled", bundle: .module)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.green)
                 }
-                .padding(.horizontal, isInstalled ? 10 : 12)
-                .padding(.vertical, 6)
-                .background(
-                    Group {
-                        if isInstalled {
-                            Capsule()
-                                .fill(Color.green.opacity(0.14))
-                        } else {
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: item.accentColors,
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                        }
-                    }
-                )
-                .foregroundStyle(isInstalled ? Color.green : Color.white)
-                .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isInstalling)
-                .animation(.spring(response: 0.34, dampingFraction: 0.72), value: isInstalled)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.green.opacity(0.14)))
             }
-            .buttonStyle(.plain)
-            .disabled(isInstalling)
-            .accessibilityIdentifier("itorah.mcp.smcpShortcut.\(item.id)")
         }
         .padding(.vertical, 3)
-    }
-
-    private func installShortcut(_ item: ITorahSMCPShortcutItem) async {
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
-            installingShortcutID = item.id
-        }
-        try? await Task.sleep(nanoseconds: 220_000_000)
-
-        let openedViaShortcuts: Bool = await withCheckedContinuation { cont in
-            if let importURL = URL(string: item.importURL),
-               UIApplication.shared.canOpenURL(importURL) {
-                UIApplication.shared.open(importURL, options: [:]) { ok in
-                    cont.resume(returning: ok)
-                }
-            } else {
-                cont.resume(returning: false)
-            }
-        }
-
-        if !openedViaShortcuts, let fallbackURL = URL(string: item.downloadURL) {
-            openURL(fallbackURL)
-        }
-
-        copyHaptic += 1
-        withAnimation(.spring(response: 0.36, dampingFraction: 0.72)) {
-            installingShortcutID = nil
-            installedShortcutIDs.insert(item.id)
-        }
-    }
-
-    private func loadSMCPShortcutsCatalog() async {
-        guard let url = URL(string: "https://mcp.itorah.pp.ua/smcp-api/shortcuts") else { return }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 8
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              let http = resp as? HTTPURLResponse,
-              http.statusCode == 200,
-              let decoded = try? JSONDecoder().decode(ITorahSMCPShortcutsEnvelope.self, from: data),
-              let list = decoded.shortcuts,
-              !list.isEmpty else {
-            return
-        }
-        smcpShortcuts = list
     }
 
     private func endpointRow(_ ep: ITorahMCPEndpoint) -> some View {
         let isCopied = copiedSlug == ep.slug
         return HStack(spacing: 12) {
-            if ep.slug == "smcp" {
-                ITorahShortcutsAppIcon(size: 34)
-            } else {
-                ITorahMCPServiceIcon(ep.slug, size: 34)
-            }
+            ITorahMCPServiceIcon(ep.slug, size: 34)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(localizedName(for: ep))
@@ -420,13 +271,15 @@ public struct ITorahMCPHubView: View {
             Button {
                 UIPasteboard.general.string = ep.url
                 copyHaptic += 1
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                     copiedSlug = ep.slug
                 }
                 Task {
                     try? await Task.sleep(nanoseconds: 1_800_000_000)
                     if copiedSlug == ep.slug {
-                        withAnimation { copiedSlug = nil }
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            copiedSlug = nil
+                        }
                     }
                 }
             } label: {
@@ -436,10 +289,15 @@ public struct ITorahMCPHubView: View {
                     Text(isCopied ? "itorah.mcp.copied" : "itorah.mcp.copy", bundle: .module)
                         .font(.caption.weight(.semibold))
                 }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(
+                    Capsule()
+                        .fill(isCopied ? Color.green.opacity(0.16) : Color.indigo.opacity(0.12))
+                )
+                .foregroundStyle(isCopied ? Color.green : Color.indigo)
             }
-            .buttonStyle(.bordered)
-            .tint(isCopied ? .green : .indigo)
-            .controlSize(.small)
+            .buttonStyle(.plain)
         }
         .padding(.vertical, 3)
     }
@@ -447,17 +305,17 @@ public struct ITorahMCPHubView: View {
     private func agentRow(_ client: ITorahAuthorizedClient) -> some View {
         HStack(spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.indigo.opacity(0.14))
-                    .frame(width: 32, height: 32)
-                Image(systemName: "cpu")
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(Color.indigo.opacity(0.12))
+                    .frame(width: 34, height: 34)
+                Image(systemName: "sparkles")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.indigo)
             }
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(client.name)
-                    .font(.body.weight(.medium))
+                Text(client.clientName)
+                    .font(.body.weight(.semibold))
                 Text(client.service.uppercased())
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -478,7 +336,21 @@ public struct ITorahMCPHubView: View {
                 .controlSize(.small)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 3)
+    }
+
+    private func localizedName(for ep: ITorahMCPEndpoint) -> LocalizedStringKey {
+        switch ep.slug {
+        case "smcp": return "itorah.mcp.srv.smcp"
+        case "conduit": return "itorah.mcp.srv.conduit"
+        case "push": return "itorah.mcp.srv.push"
+        case "transit": return "itorah.mcp.srv.transit"
+        case "lykta": return "itorah.mcp.srv.lykta"
+        case "lumen": return "itorah.mcp.srv.lumen"
+        case "gsd": return "itorah.mcp.srv.gsd"
+        case "lorvex": return "itorah.mcp.srv.lorvex"
+        default: return LocalizedStringKey(ep.title)
+        }
     }
 
     private func revoke(_ client: ITorahAuthorizedClient) async {
@@ -486,15 +358,349 @@ public struct ITorahMCPHubView: View {
         revokingID = client.id
         defer { revokingID = nil }
         do {
-            try await store.revokeAuthorizedClient(client.id)
+            try await store.revokeConnection(clientID: client.clientID, service: client.service)
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    private func localizedName(for ep: ITorahMCPEndpoint) -> String {
-        let key = "itorah.mcp.srv.\(ep.slug)"
-        let val = NSLocalizedString(key, bundle: .module, comment: "")
-        return val == key ? ep.title : val
+    private func refreshSMCPStatus() async {
+        let local = ITorahSMCPInstallStatus.loadLocal(appGroupID: store.configuration.appGroupID)
+        if let local {
+            smcpStatus = local
+        }
+        guard let token = store.activeSession?.sessionToken,
+              let url = URL(string: "https://mcp.itorah.pp.ua/smcp-api/shortcut-status") else {
+            return
+        }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 8
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              let http = resp as? HTTPURLResponse,
+              http.statusCode == 200,
+              let remote = try? JSONDecoder().decode(ITorahSMCPInstallStatus.self, from: data) else {
+            return
+        }
+        if remote.installed {
+            smcpStatus = remote
+        } else if local == nil {
+            smcpStatus = remote
+        }
     }
+}
+
+/// Embedded Shortcuts MCP detail screen reached directly from the "Shortcuts MCP" row:
+/// - Copy MCP URL (`https://mcp.itorah.pp.ua/smcp`).
+/// - Install the single unified `iTorah SMCP` shortcut via native iOS Share/Open-in-Shortcuts (or iCloud link if configured).
+/// - Displays REAL installation verification populated by `RegisterSMCPShortcutIntent` on first run.
+@MainActor
+private struct ITorahSMCPDetailView: View {
+    @ObservedObject var store: ITorahAccountStore
+    let endpoint: ITorahMCPEndpoint
+
+    @State private var shortcutItem: ITorahSMCPShortcutItem = .fallback
+    @State private var status: ITorahSMCPInstallStatus?
+    @State private var isDownloading = false
+    @State private var copiedURL = false
+    @State private var shareFileURL: URL?
+    @State private var errorMessage: String?
+    @State private var hapticTrigger = 0
+
+    private var isInstalled: Bool {
+        status?.installed == true
+    }
+
+    var body: some View {
+        List {
+            if let errorMessage {
+                Section {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+            }
+
+            Section {
+                HStack(spacing: 12) {
+                    ITorahShortcutsAppIcon(size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("itorah.mcp.srv.smcp", bundle: .module)
+                            .font(.body.weight(.semibold))
+                        Text(endpoint.url)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                    Spacer(minLength: 8)
+                    Button {
+                        UIPasteboard.general.string = endpoint.url
+                        hapticTrigger += 1
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                            copiedURL = true
+                        }
+                        Task {
+                            try? await Task.sleep(nanoseconds: 1_800_000_000)
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                copiedURL = false
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: copiedURL ? "checkmark" : "doc.on.doc")
+                                .font(.caption.weight(.semibold))
+                            Text(copiedURL ? "itorah.mcp.copied" : "itorah.mcp.copy", bundle: .module)
+                                .font(.caption.weight(.semibold))
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(copiedURL ? Color.green.opacity(0.16) : Color.indigo.opacity(0.12)))
+                        .foregroundStyle(copiedURL ? Color.green : Color.indigo)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.vertical, 3)
+            } header: {
+                Text("itorah.mcp.smcpDetail.endpointHeader", bundle: .module)
+            }
+
+            Section {
+                HStack(spacing: 12) {
+                    ITorahShortcutsAppIcon(size: 38)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text(shortcutItem.name)
+                                .font(.body.weight(.semibold))
+                            if isInstalled {
+                                ITorahInlineCheckmarkBadge(animateOnAppear: true, size: 17)
+                                    .id("smcp-verified-check")
+                            }
+                        }
+                        Text(
+                            isInstalled
+                                ? "itorah.mcp.smcpDetail.installedSubtitle"
+                                : "itorah.mcp.smcpDetail.notInstalledSubtitle",
+                            bundle: .module
+                        )
+                        .font(.caption)
+                        .foregroundStyle(isInstalled ? Color.green : Color.secondary)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Button {
+                        Task { await installUnifiedShortcut() }
+                    } label: {
+                        HStack(spacing: 5) {
+                            if isDownloading {
+                                ProgressView()
+                                    .controlSize(.mini)
+                                    .tint(isInstalled ? .indigo : .white)
+                            } else {
+                                Image(systemName: isInstalled ? "arrow.clockwise" : "square.and.arrow.down")
+                                    .font(.caption.weight(.bold))
+                                Text(
+                                    isInstalled
+                                        ? "itorah.mcp.smcpDetail.reinstall"
+                                        : "itorah.mcp.smcpShortcuts.install",
+                                    bundle: .module
+                                )
+                                .font(.caption.weight(.semibold))
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(
+                            Group {
+                                if isInstalled {
+                                    Capsule().fill(Color.indigo.opacity(0.12))
+                                } else {
+                                    Capsule().fill(
+                                        LinearGradient(
+                                            colors: [Color(red: 0.98, green: 0.31, blue: 0.54), Color(red: 0.36, green: 0.42, blue: 0.96)],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                                }
+                            }
+                        )
+                        .foregroundStyle(isInstalled ? Color.indigo : Color.white)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isDownloading)
+                    .accessibilityIdentifier("itorah.mcp.smcpShortcut.unified")
+                }
+                .padding(.vertical, 4)
+
+                if isInstalled {
+                    if let lastRun = status?.lastRunAt {
+                        LabeledContent {
+                            Text(Date(timeIntervalSince1970: lastRun), style: .relative)
+                                .foregroundStyle(.secondary)
+                        } label: {
+                            Text("itorah.mcp.smcpDetail.lastRun", bundle: .module)
+                        }
+                    }
+                    if let tools = status?.toolCount, let servers = status?.serverCount, (tools > 0 || servers > 0) {
+                        LabeledContent {
+                            Text("\(servers) / \(tools)")
+                                .foregroundStyle(.secondary)
+                        } label: {
+                            Text("itorah.mcp.smcpDetail.syncedCatalog", bundle: .module)
+                        }
+                    }
+                }
+
+                Button {
+                    runUnifiedShortcut()
+                } label: {
+                    Label {
+                        Text(
+                            isInstalled
+                                ? "itorah.mcp.smcpDetail.runSyncNow"
+                                : "itorah.mcp.smcpDetail.runFirstTime",
+                            bundle: .module
+                        )
+                    } icon: {
+                        Image(systemName: "play.circle.fill")
+                            .foregroundStyle(.indigo)
+                    }
+                }
+                .accessibilityIdentifier("itorah.mcp.smcpShortcut.runNow")
+            } header: {
+                Text("itorah.mcp.smcpDetail.shortcutHeader", bundle: .module)
+            } footer: {
+                Text("itorah.mcp.smcpDetail.footer", bundle: .module)
+            }
+        }
+        .navigationTitle(Text("itorah.mcp.srv.smcp", bundle: .module))
+        .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.success, trigger: hapticTrigger)
+        .refreshable {
+            await refreshAll()
+        }
+        .task {
+            await refreshAll()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            Task { await refreshStatus() }
+        }
+        .sheet(isPresented: Binding(
+            get: { shareFileURL != nil },
+            set: { if !$0 { shareFileURL = nil } }
+        )) {
+            if let fileURL = shareFileURL {
+                ITorahShortcutShareSheet(fileURL: fileURL)
+                    .presentationDetents([.medium, .large])
+            }
+        }
+    }
+
+    private func installUnifiedShortcut() async {
+        errorMessage = nil
+        isDownloading = true
+        defer { isDownloading = false }
+
+        // 1. If an official iCloud share link is configured on the server, open it directly (1-tap Add Shortcut).
+        if let icloudRaw = shortcutItem.icloudURL,
+           let icloudURL = URL(string: icloudRaw),
+           icloudURL.host?.hasSuffix("icloud.com") == true {
+            hapticTrigger += 1
+            await UIApplication.shared.open(icloudURL)
+            return
+        }
+
+        // 2. Native iOS 15–27 signed .shortcut import: download locally and hand to system Share / Open-in-Shortcuts sheet.
+        guard let url = URL(string: shortcutItem.downloadURL) else {
+            errorMessage = NSLocalizedString("itorah.mcp.smcpDetail.downloadFailed", bundle: .module, comment: "")
+            return
+        }
+        do {
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 20
+            req.cachePolicy = .reloadIgnoringLocalCacheData
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            guard let http = resp as? HTTPURLResponse,
+                  http.statusCode == 200,
+                  data.count > 256 else {
+                errorMessage = NSLocalizedString("itorah.mcp.smcpDetail.downloadFailed", bundle: .module, comment: "")
+                return
+            }
+            let dest = FileManager.default.temporaryDirectory.appendingPathComponent(shortcutItem.filename)
+            try? FileManager.default.removeItem(at: dest)
+            try data.write(to: dest, options: .atomic)
+            hapticTrigger += 1
+            shareFileURL = dest
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func runUnifiedShortcut() {
+        let encoded = shortcutItem.name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "iTorah%20SMCP"
+        guard let url = URL(string: "shortcuts://run-shortcut?name=\(encoded)") else { return }
+        hapticTrigger += 1
+        UIApplication.shared.open(url)
+    }
+
+    private func refreshAll() async {
+        await loadCatalog()
+        await refreshStatus()
+    }
+
+    private func loadCatalog() async {
+        guard let url = URL(string: "https://mcp.itorah.pp.ua/smcp-api/shortcuts") else { return }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 8
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              let http = resp as? HTTPURLResponse,
+              http.statusCode == 200,
+              let decoded = try? JSONDecoder().decode(ITorahSMCPShortcutsEnvelope.self, from: data),
+              let first = decoded.shortcuts?.first else {
+            return
+        }
+        shortcutItem = first
+    }
+
+    private func refreshStatus() async {
+        let local = ITorahSMCPInstallStatus.loadLocal(appGroupID: store.configuration.appGroupID)
+        if let local {
+            status = local
+        }
+        guard let token = store.activeSession?.sessionToken,
+              let url = URL(string: "https://mcp.itorah.pp.ua/smcp-api/shortcut-status") else {
+            return
+        }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 8
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              let http = resp as? HTTPURLResponse,
+              http.statusCode == 200,
+              let remote = try? JSONDecoder().decode(ITorahSMCPInstallStatus.self, from: data) else {
+            return
+        }
+        if remote.installed {
+            status = remote
+        } else if local == nil {
+            status = remote
+        }
+    }
+}
+
+private struct ITorahShortcutShareSheet: UIViewControllerRepresentable {
+    let fileURL: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

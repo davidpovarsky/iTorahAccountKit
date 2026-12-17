@@ -84,3 +84,15 @@
 "itorah.mcp.smcpShortcut.syncTitle" = "Catalog Sync";
 "itorah.mcp.smcpShortcuts.install" = "Install";
 "itorah.mcp.smcpShortcuts.installed" = "Added";
+"itorah.mcp.smcpShortcuts.verifiedInstalled" = "Installed";
+"itorah.mcp.smcpDetail.endpointHeader" = "MCP Server Endpoint";
+"itorah.mcp.smcpDetail.shortcutHeader" = "On-Device Shortcut";
+"itorah.mcp.smcpDetail.installedSubtitle" = "Installed and verified on this device";
+"itorah.mcp.smcpDetail.notInstalledSubtitle" = "Single unified shortcut for auto-bridge and catalog sync";
+"itorah.mcp.smcpDetail.reinstall" = "Reinstall";
+"itorah.mcp.smcpDetail.lastRun" = "Last Run";
+"itorah.mcp.smcpDetail.syncedCatalog" = "Synced Servers / Tools";
+"itorah.mcp.smcpDetail.runSyncNow" = "Run Catalog Sync Now";
+"itorah.mcp.smcpDetail.runFirstTime" = "Run Shortcut to Verify & Sync";
+"itorah.mcp.smcpDetail.downloadFailed" = "Failed to download the shortcut file. Please try again.";
+"itorah.mcp.smcpDetail.footer" = "Choose Shortcuts in the share sheet to add iTorah SMCP. On its first run, the shortcut automatically registers as installed and syncs your catalog.";
