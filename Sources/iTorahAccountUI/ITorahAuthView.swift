@@ -121,9 +121,7 @@ public struct ITorahAuthView: View {
             .sensoryFeedback(.error, trigger: errorHapticTrigger)
             .sensoryFeedback(.success, trigger: successHapticTrigger)
             .onAppear {
-                withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
-                    orbBreathing = true
-                }
+                orbBreathing = true
                 Task { await store.refreshProviders() }
             }
         }
@@ -143,6 +141,7 @@ public struct ITorahAuthView: View {
                     )
                     .frame(width: 108, height: 108)
                     .scaleEffect(orbBreathing ? 1.09 : 0.94)
+                    .animation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true), value: orbBreathing)
 
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .fill(
