@@ -314,7 +314,7 @@ public struct ITorahMCPHubView: View {
             }
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(client.clientName)
+                Text(client.name)
                     .font(.body.weight(.semibold))
                 Text(client.service.uppercased())
                     .font(.caption)
@@ -358,7 +358,7 @@ public struct ITorahMCPHubView: View {
         revokingID = client.id
         defer { revokingID = nil }
         do {
-            try await store.revokeConnection(clientID: client.clientID, service: client.service)
+            try await store.revokeAuthorizedClient(client.id)
         } catch {
             errorMessage = error.localizedDescription
         }
