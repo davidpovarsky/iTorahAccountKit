@@ -44,7 +44,7 @@
 "itorah.services.googleConnectAllSubtitle" = "Gmail, יומן, Drive, Docs, Sheets, אנשי קשר ועוד בלחיצה אחת";
 "itorah.services.connectAllAction" = "חבר הכל";
 "itorah.services.placardBody" = "קשר חשבונות חיצוניים (Apple, Google, GitHub, Asana ועוד) לחשבון iTorah שלך לכניסה מהירה ולשיתוף מאובטח עם האפליקציות והסוכנים שלך.";
-"itorah.mcp.title" = "חיבור סוכני AI (MCP)";
+"itorah.mcp.title" = "חיבורי MCP";
 "itorah.mcp.placardBody" = "העתק את כתובת השרת והדבק ב־Claude, ChatGPT, Codex, Cursor או כל סוכן תומך MCP. ההתחברות והאישור מתבצעים אוטומטית דרך חשבון iTorah שלך — בלי להעתיק אף טוקן.";
 "itorah.mcp.section.primary" = "כתובות שרתי MCP";
 "itorah.mcp.section.primaryFooter" = "כל הכתובות תומכות ב־OAuth 2.1 אוטומטי. הדבק את הכתובת בסוכן והוא יפתח אוטומטית את מסך האישור.";
