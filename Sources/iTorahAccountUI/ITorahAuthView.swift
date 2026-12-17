@@ -450,8 +450,7 @@ public struct ITorahAuthView: View {
                             Task { await handleExternalOAuthLogin(provider) }
                         } label: {
                             HStack(spacing: 8) {
-                                Image(systemName: provider.icon)
-                                    .font(.subheadline.weight(.semibold))
+                                ITorahExternalBrandIcon(provider.id, size: 22)
                                 Text(provider.localizedTitle)
                                     .font(.subheadline.weight(.semibold))
                                     .lineLimit(1)

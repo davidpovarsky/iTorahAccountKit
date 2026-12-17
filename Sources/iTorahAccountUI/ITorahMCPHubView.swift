@@ -128,14 +128,7 @@ public struct ITorahMCPHubView: View {
     private func endpointRow(_ ep: ITorahMCPEndpoint) -> some View {
         let isCopied = copiedSlug == ep.slug
         return HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(tintForSlug(ep.slug))
-                    .frame(width: 32, height: 32)
-                Image(systemName: iconForSlug(ep.slug))
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
+            ITorahMCPServiceIcon(ep.slug, size: 34)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(localizedName(for: ep))

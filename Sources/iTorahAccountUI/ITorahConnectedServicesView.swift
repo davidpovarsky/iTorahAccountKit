@@ -120,20 +120,7 @@ public struct ITorahConnectedServicesView: View {
             Task { await connectAllGoogle() }
         } label: {
             HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [.blue, .indigo],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 38, height: 38)
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
+                ITorahExternalBrandIcon("google", size: 36)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("itorah.services.googleConnectAll", bundle: .module)
@@ -189,14 +176,7 @@ public struct ITorahConnectedServicesView: View {
 
     private func providerRow(_ provider: ITorahExternalProvider) -> some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(iconTint(for: provider).opacity(0.14))
-                    .frame(width: 38, height: 38)
-                Image(systemName: provider.icon)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(iconTint(for: provider))
-            }
+            ITorahExternalBrandIcon(provider.id, size: 36)
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
