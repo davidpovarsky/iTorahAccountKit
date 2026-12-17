@@ -81,3 +81,11 @@
 "itorah.credentials.openApplePortal" = "יצירת סיסמת יישום ב־Apple";
 "itorah.credentials.openTokenPortal" = "פתיחת דף יצירת האסימון";
 "itorah.credentials.verifyAndConnect" = "אמת וחבר";
+
+/* SMCP Shortcuts Installer */
+"itorah.mcp.smcpShortcuts.title" = "הורדת קיצורי SMCP";
+"itorah.mcp.smcpShortcuts.subtitle" = "ברידג׳ אוטומטי וסנכרון קטלוג";
+"itorah.mcp.smcpShortcut.bridgeTitle" = "קיצור ברידג׳ אוטומטי";
+"itorah.mcp.smcpShortcut.syncTitle" = "סנכרון קטלוג קיצורים";
+"itorah.mcp.smcpShortcuts.install" = "התקנה";
+"itorah.mcp.smcpShortcuts.installed" = "נפתח";

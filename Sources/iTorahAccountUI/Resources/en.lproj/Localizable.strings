@@ -81,3 +81,11 @@
 "itorah.credentials.openApplePortal" = "Generate App-Specific Password on Apple";
 "itorah.credentials.openTokenPortal" = "Open Token Settings";
 "itorah.credentials.verifyAndConnect" = "Verify & Connect";
+
+/* SMCP Shortcuts Installer */
+"itorah.mcp.smcpShortcuts.title" = "Install SMCP Shortcuts";
+"itorah.mcp.smcpShortcuts.subtitle" = "Bridge & Catalog Sync";
+"itorah.mcp.smcpShortcut.bridgeTitle" = "Automatic Bridge";
+"itorah.mcp.smcpShortcut.syncTitle" = "Catalog Sync";
+"itorah.mcp.smcpShortcuts.install" = "Install";
+"itorah.mcp.smcpShortcuts.installed" = "Added";

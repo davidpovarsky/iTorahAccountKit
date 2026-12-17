@@ -926,3 +926,70 @@ public struct ITorahMCPServiceIcon: View {
         }
     }
 }
+
+
+/// Authentic Apple Shortcuts app squircle icon: deep navy backdrop with the iconic
+/// overlapping coral-pink and cyan-blue rotated rounded diamond layers.
+public struct ITorahShortcutsAppIcon: View {
+    public var size: CGFloat
+
+    public init(size: CGFloat = 34) {
+        self.size = size
+    }
+
+    public var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.12, green: 0.14, blue: 0.34),
+                    Color(red: 0.07, green: 0.09, blue: 0.23),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            // Bottom cyan-blue rounded diamond
+            RoundedRectangle(cornerRadius: size * 0.14, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.22, green: 0.84, blue: 1.00),
+                            Color(red: 0.17, green: 0.44, blue: 0.96),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: size * 0.44, height: size * 0.44)
+                .rotationEffect(.degrees(45))
+                .scaleEffect(x: 1.18, y: 0.78)
+                .offset(y: size * 0.10)
+
+            // Top coral-magenta rounded diamond
+            RoundedRectangle(cornerRadius: size * 0.14, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 1.00, green: 0.32, blue: 0.56),
+                            Color(red: 1.00, green: 0.46, blue: 0.36),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .opacity(0.92)
+                .frame(width: size * 0.44, height: size * 0.44)
+                .rotationEffect(.degrees(45))
+                .scaleEffect(x: 1.18, y: 0.78)
+                .offset(y: -size * 0.10)
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
+                .stroke(Color.white.opacity(0.14), lineWidth: 0.5)
+        )
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+    }
+}
