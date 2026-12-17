@@ -69,9 +69,6 @@ public struct ITorahConnectedServicesView: View {
                     ForEach(sections, id: \.id) { section in
                         Section {
                             if section.id == "icloud" {
-                                Text("itorah.services.icloudScope", bundle: .module)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
                                 if let devicePermissions {
                                     NavigationLink(destination: devicePermissions()) {
                                         Label {
@@ -167,9 +164,6 @@ public struct ITorahConnectedServicesView: View {
                     Text("itorah.services.googleConnectAll", bundle: .module)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
-                    Text("itorah.services.googleConnectAllSubtitle", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
 
                 Spacer(minLength: 8)
@@ -505,9 +499,6 @@ private struct ITorahCredentialConnectSheet: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(target.title)
                                 .font(.headline)
-                            Text(isICloud ? "itorah.credentials.icloudHint" : "itorah.credentials.tokenHint", bundle: .module)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 4)

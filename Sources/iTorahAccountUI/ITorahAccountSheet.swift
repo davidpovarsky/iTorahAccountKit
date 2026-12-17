@@ -262,9 +262,6 @@ public struct ITorahAccountSheet: View {
                     Text("itorah.services.title", bundle: .module)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                    Text("itorah.services.sheetSubtitle", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.forward")

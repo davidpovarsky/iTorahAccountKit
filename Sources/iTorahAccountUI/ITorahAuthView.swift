@@ -169,11 +169,6 @@ public struct ITorahAuthView: View {
                 )
                 .font(.title2.bold())
                 .contentTransition(.numericText())
-
-                Text("itorah.auth.subtitle", bundle: .module)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
             }
         }
     }
@@ -264,20 +259,6 @@ public struct ITorahAuthView: View {
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
-                }
-
-                if mode == .signUp {
-                    HStack(spacing: 6) {
-                        Image(systemName: password.count >= 8 ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(password.count >= 8 ? .green : .secondary)
-                            .contentTransition(.symbolEffect(.replace))
-                        Text("itorah.auth.passwordRule", bundle: .module)
-                            .font(.caption)
-                            .foregroundStyle(password.count >= 8 ? .primary : .secondary)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 4)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
         }
         .padding(16)
