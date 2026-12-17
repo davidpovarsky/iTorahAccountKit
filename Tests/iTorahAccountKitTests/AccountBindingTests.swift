@@ -67,6 +67,26 @@ final class AccountBindingTests: XCTestCase {
         URL(string: "itorahsettings://oauth/callback?subject=alias&session_token=\(token)")!
     }
 
+    func testSwitcherExcludesRepeatedActiveLabelWithoutMergingOrDeletingSessions() {
+        let vault = TestVault()
+        let a = row("A", "a")
+        let b = row("B", "b")
+        vault.rows = [a, b]
+        vault.subject = "A"
+        let sut = store(vault)
+        XCTAssertTrue(sut.visibleOtherSessions.isEmpty)
+        XCTAssertEqual(sut.otherSessions.map(\.id), ["B"])
+        XCTAssertEqual(vault.writes, 0)
+        let c = ITorahAccountSession(account: .init(subject: "C", username: "different", displayName: "Same"), sessionToken: "c")
+        let d = ITorahAccountSession(account: .init(subject: "D", username: "same", displayName: "Different"), sessionToken: "d")
+        vault.rows = [a, b, c, d]
+        sut.reloadFromSharedKeychain()
+        XCTAssertEqual(Set(sut.visibleOtherSessions.map(\.id)), ["C", "D"])
+        sut.switchAccount(to: "C")
+        XCTAssertEqual(sut.activeAccount?.subject, "C")
+        XCTAssertEqual(sut.savedSessions.count, 4)
+    }
+
     func testLegacyProjectionPreservesSelectedRowAndDistinctNamesakes() async {
         let vault = TestVault()
         vault.rows = [row("legacy", "a"), row("A", "a"), row("B", "b"), row("B", "older")]

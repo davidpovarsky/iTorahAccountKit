@@ -372,9 +372,9 @@ private struct ITorahSMCPDetailView: View {
     @State private var registeredSubject: String?
     @State private var catalogSnapshot: (token: String, counts: ITorahSMCPCatalogCounts)?
     @State private var catalogRequestID: UUID?
+    @State private var refreshTrigger: UUID?
     @State private var triggerRequestID: UUID?
     @State private var isDownloading = false
-    @State private var triggerNotice: String?
     @State private var copiedURL = false
     @State private var shareFileURL: URL?
     @State private var errorMessage: String?
@@ -461,14 +461,11 @@ private struct ITorahSMCPDetailView: View {
                                     .id("smcp-verified-check")
                             }
                         }
-                        Text(
-                            isInstalled
-                                ? "itorah.mcp.smcpDetail.installedSubtitle"
-                                : "itorah.mcp.smcpDetail.notInstalledSubtitle",
-                            bundle: .module
-                        )
-                        .font(.caption)
-                        .foregroundStyle(isInstalled ? Color.green : Color.secondary)
+                        if isInstalled {
+                            Text("itorah.mcp.smcpDetail.installedSubtitle", bundle: .module)
+                                .font(.caption)
+                                .foregroundStyle(.green)
+                        }
                     }
 
                     Spacer(minLength: 8)
@@ -552,31 +549,19 @@ private struct ITorahSMCPDetailView: View {
                                     : "itorah.mcp.smcpDetail.requestSync",
                                 bundle: .module
                             )
-                            if let triggerNotice {
-                                Text(triggerNotice)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
                         }
                     }
                 }
                 .disabled(isTriggering || !store.isSignedIn)
                 .accessibilityIdentifier("itorah.mcp.smcpShortcut.runNow")
 
-                Button {
-                    Task { await openShortcut() }
-                } label: {
-                    Label {
-                        Text("itorah.mcp.smcpDetail.runInShortcuts", bundle: .module)
-                    } icon: {
-                        Image(systemName: "arrow.up.forward.app")
-                    }
-                }
-                .disabled(!store.isSignedIn)
             } header: {
                 Text("itorah.mcp.smcpDetail.shortcutHeader", bundle: .module)
             } footer: {
-                Text("itorah.mcp.smcpDetail.footer", bundle: .module)
+                if !isInstalled {
+                    Text("itorah.mcp.smcpDetail.footer", bundle: .module)
+                        .accessibilityIdentifier("itorah.mcp.automationHint")
+                }
             }
         }
         .navigationTitle(Text("itorah.mcp.srv.smcp", bundle: .module))
@@ -588,10 +573,23 @@ private struct ITorahSMCPDetailView: View {
         .task {
             await loadCatalog()
         }
+        .task(id: refreshTrigger) {
+            // Dispatch is not a sync receipt. Read the catalog again while this view is visible.
+            guard let id = refreshTrigger, let token = store.activeSession?.sessionToken else { return }
+            for delay in [3, 7, 15, 30] {
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                guard refreshTrigger == id, store.activeSession?.sessionToken == token else { return }
+                await refreshStatus()
+            }
+            if refreshTrigger == id { refreshTrigger = nil }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ITorahSMCPDeviceRegistration.didRegister)) { _ in
+            registeredSubject = smcpRegisteredSubject(for: store)
+        }
         .task(id: store.activeSession?.sessionToken) {
             catalogSnapshot = nil
+            refreshTrigger = nil
             triggerRequestID = nil
-            triggerNotice = nil
             errorMessage = nil
             await refreshStatus()
         }
@@ -653,7 +651,6 @@ private struct ITorahSMCPDetailView: View {
         guard let token = store.activeSession?.sessionToken, triggerRequestID == nil else { return }
         let requestID = UUID()
         errorMessage = nil
-        triggerNotice = nil
         triggerRequestID = requestID
         defer {
             if triggerRequestID == requestID { triggerRequestID = nil }
@@ -662,22 +659,12 @@ private struct ITorahSMCPDetailView: View {
         do {
             try await store.triggerSMCPShortcutViaNotification()
             guard triggerRequestID == requestID, store.activeSession?.sessionToken == token else { return }
-            triggerNotice = NSLocalizedString("itorah.mcp.smcpDetail.triggerSent", bundle: .module, comment: "")
+            refreshTrigger = requestID
+        } catch is CancellationError {
+            return
         } catch {
             guard triggerRequestID == requestID, store.activeSession?.sessionToken == token else { return }
             errorMessage = error.localizedDescription
-        }
-    }
-
-    private func openShortcut() async {
-        errorMessage = nil
-        var components = URLComponents()
-        components.scheme = "shortcuts"
-        components.host = "run-shortcut"
-        components.queryItems = [URLQueryItem(name: "name", value: shortcutItem.name)]
-        guard let url = components.url, await UIApplication.shared.open(url) else {
-            errorMessage = NSLocalizedString("itorah.mcp.smcpDetail.openFailed", bundle: .module, comment: "")
-            return
         }
     }
 
@@ -715,7 +702,7 @@ private struct ITorahSMCPDetailView: View {
               store.activeSession?.sessionToken == token else {
             return
         }
-        catalogSnapshot = counts.map { (token, $0) }
+        if let counts { catalogSnapshot = (token, counts) }
     }
 }
 

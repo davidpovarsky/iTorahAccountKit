@@ -185,7 +185,7 @@ public struct ITorahAccountSheet: View {
     }
 
     private func accountsSwitcherCard() -> some View {
-        let others = store.otherSessions
+        let others = store.visibleOtherSessions
         return VStack(spacing: 0) {
             ForEach(others) { other in
                 Button {

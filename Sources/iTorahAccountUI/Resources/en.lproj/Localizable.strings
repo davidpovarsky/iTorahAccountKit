@@ -88,15 +88,11 @@
 "itorah.mcp.smcpDetail.reinstall" = "Reinstall";
 "itorah.mcp.smcpDetail.registered" = "Registered";
 "itorah.mcp.smcpDetail.installedSubtitle" = "Registered from this device";
-"itorah.mcp.smcpDetail.notInstalledSubtitle" = "Run iTorah SMCP in Shortcuts to register this device.";
 "itorah.mcp.smcpDetail.catalogServers" = "Servers in Catalog";
 "itorah.mcp.smcpDetail.catalogTools" = "Tools in Catalog";
 "itorah.mcp.smcpDetail.requestSync" = "Request Background Sync";
-"itorah.mcp.smcpDetail.runInShortcuts" = "Run in Shortcuts";
-"itorah.mcp.smcpDetail.openFailed" = "Could not open Shortcuts. Open the app and run iTorah SMCP there.";
-"itorah.mcp.smcpDetail.footer" = "Add iTorah SMCP from the share sheet. If the automation does not run, use Run in Shortcuts. The counts reflect the catalog saved on the server.";
+"itorah.mcp.smcpDetail.footer" = "Enable the automation trigger in the Shortcuts editor.";
 "itorah.mcp.smcpDetail.triggering" = "Requesting sync…";
-"itorah.mcp.smcpDetail.triggerSent" = "Sync requested. Running the shortcut depends on your Shortcuts automation.";
 "itorah.mcp.smcpDetail.downloadFailed" = "Failed to download the shortcut file. Please try again.";
 "itorah.services.icloudScope" = "Sign in with Apple links your identity only. Device permissions are separate from iCloud server connections.";
 "itorah.services.devicePermissions" = "Device Permissions";

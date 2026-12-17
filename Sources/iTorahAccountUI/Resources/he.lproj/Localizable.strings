@@ -88,15 +88,11 @@
 "itorah.mcp.smcpDetail.reinstall" = "התקנה מחדש";
 "itorah.mcp.smcpDetail.registered" = "נרשם";
 "itorah.mcp.smcpDetail.installedSubtitle" = "נרשם מהמכשיר הזה";
-"itorah.mcp.smcpDetail.notInstalledSubtitle" = "כדי לרשום את המכשיר, יש להפעיל את iTorah SMCP באפליקציית ״קיצורים״.";
 "itorah.mcp.smcpDetail.catalogServers" = "שרתים בקטלוג";
 "itorah.mcp.smcpDetail.catalogTools" = "כלים בקטלוג";
 "itorah.mcp.smcpDetail.requestSync" = "בקשת סנכרון ברקע";
-"itorah.mcp.smcpDetail.runInShortcuts" = "הפעלה באפליקציית ״קיצורים״";
-"itorah.mcp.smcpDetail.openFailed" = "לא ניתן לפתוח את אפליקציית ״קיצורים״. אפשר לפתוח אותה ולהפעיל בה את iTorah SMCP.";
-"itorah.mcp.smcpDetail.footer" = "אפשר להוסיף את iTorah SMCP מגיליון השיתוף. אם האוטומציה אינה מופעלת, אפשר להפעיל את הקיצור באפליקציית ״קיצורים״. המונים מציגים את הקטלוג השמור בשרת.";
+"itorah.mcp.smcpDetail.footer" = "יש להפעיל את טריגר האוטומציה בעורך הקיצורים.";
 "itorah.mcp.smcpDetail.triggering" = "שולח בקשת סנכרון…";
-"itorah.mcp.smcpDetail.triggerSent" = "בקשת הסנכרון נשלחה. הפעלת הקיצור תלויה באוטומציה שהוגדרה באפליקציית ״קיצורים״.";
 "itorah.mcp.smcpDetail.downloadFailed" = "הורדת קובץ הקיצור נכשלה. נסה שוב.";
 "itorah.services.icloudScope" = "כניסה עם Apple מקשרת את הזהות בלבד. הרשאות המכשיר נפרדות מחיבור שירותי iCloud לשרת.";
 "itorah.services.devicePermissions" = "הרשאות המכשיר";

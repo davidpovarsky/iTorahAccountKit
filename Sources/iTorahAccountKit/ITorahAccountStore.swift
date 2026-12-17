@@ -176,6 +176,21 @@ public final class ITorahAccountStore: ObservableObject {
         }
     }
 
+    /// Presentation only. Do not use a label match to link identities, transfer
+    /// credentials, revoke sessions, or rewrite the shared Keychain snapshot.
+    public var visibleOtherSessions: [ITorahAccountSession] {
+        guard let active = activeAccount else { return [] }
+        func label(_ value: String) -> String {
+            value.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping
+        }
+        let username = label(active.username).lowercased()
+        let name = label(active.displayName)
+        guard !username.isEmpty, !name.isEmpty else { return otherSessions }
+        return otherSessions.filter {
+            label($0.account.username).lowercased() != username || label($0.account.displayName) != name
+        }
+    }
+
     public func reloadFromSharedKeychain() {
         let loaded = vault.load()
         let valid = loaded.sessions.filter { !$0.sessionToken.isEmpty && !$0.account.subject.isEmpty }
