@@ -65,9 +65,7 @@
 "itorah.mcp.srv.lorvex" = "Lorvex";
 "itorah.services.section.icloud" = "Apple iCloud";
 "itorah.services.section.communication" = "Communication & Media";
-"itorah.services.icloudConnectAll" = "Connect All iCloud Services";
-"itorah.services.icloudConnectAllSubtitle" = "Mail, Calendar, Contacts & Reminders in one tap";
-"itorah.credentials.icloudHint" = "Enter your Apple ID and an App-Specific Password from account.apple.com";
+"itorah.credentials.icloudHint" = "Use a new app-specific password from account.apple.com. Never enter your Apple Account password. Revoke access in Sign-In and Security on that site.";
 "itorah.credentials.tokenHint" = "Verified live against the provider and stored encrypted in your account vault";
 "itorah.credentials.appleIDPlaceholder" = "Apple ID email";
 "itorah.credentials.appPasswordPlaceholder" = "App-Specific Password (xxxx-xxxx-xxxx-xxxx)";
@@ -99,3 +97,9 @@
 "itorah.mcp.smcpDetail.triggering" = "Triggering silently in background...";
 "itorah.mcp.smcpDetail.triggerSent" = "Silent notification trigger sent";
 "itorah.mcp.smcpDetail.triggerCompleted" = "Shortcut ran in background and catalog synced";
+"itorah.services.icloudScope" = "Sign in with Apple links your identity only. Device permissions are separate from iCloud server connections.";
+"itorah.services.devicePermissions" = "Device Permissions";
+"itorah.services.unavailable" = "Unavailable";
+"itorah.services.unconfirmed" = "Connection not confirmed. Refresh the service status and try again.";
+"itorah.credentials.revokeApple" = "How to create or revoke an app-specific password";
+"itorah.credentials.appleConsent" = "Send my Apple Account email and app-specific password to the iTorah server to connect this service.";
