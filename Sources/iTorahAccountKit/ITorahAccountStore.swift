@@ -315,6 +315,27 @@ public final class ITorahAccountStore: ObservableObject {
         await refreshConnections()
     }
 
+    public func connectCredentialsProvider(
+        _ providerID: String,
+        appleID: String? = nil,
+        appPassword: String? = nil,
+        apiToken: String? = nil,
+        bundle: String? = nil
+    ) async throws {
+        guard let token = activeSession?.sessionToken else {
+            throw ITorahAuthError.unauthorized
+        }
+        try await client.connectProviderCredentials(
+            provider: providerID,
+            appleID: appleID,
+            appPassword: appPassword,
+            apiToken: apiToken,
+            bundle: bundle,
+            bearerToken: token
+        )
+        await refreshProviders()
+    }
+
     public func disconnectProvider(_ providerID: String) async throws {
         guard let token = activeSession?.sessionToken else {
             throw ITorahAuthError.unauthorized

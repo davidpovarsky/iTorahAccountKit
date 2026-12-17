@@ -15,6 +15,13 @@ public struct ITorahExternalProvider: Codable, Equatable, Hashable, Identifiable
     public let connectedName: String?
     public let scopes: String?
     public let callbackURL: String?
+    public let authMode: String?
+    public let credentialKind: String?
+    public let credentialHelpURL: String?
+
+    public var isCredentialBased: Bool {
+        authMode == "credentials"
+    }
 
     public var isHebrewLocale: Bool {
         Locale.preferredLanguages.first?.hasPrefix("he") == true
@@ -38,6 +45,9 @@ public struct ITorahExternalProvider: Codable, Equatable, Hashable, Identifiable
         case connectedEmail = "connected_email"
         case connectedName = "connected_name"
         case callbackURL = "callback_url"
+        case authMode = "auth_mode"
+        case credentialKind = "credential_kind"
+        case credentialHelpURL = "credential_help_url"
     }
 }
 

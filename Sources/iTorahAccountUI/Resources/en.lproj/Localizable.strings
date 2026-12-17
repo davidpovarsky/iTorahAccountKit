@@ -30,8 +30,8 @@
 "itorah.services.sheetSubtitle" = "Apple, Google, GitHub, Asana & more";
 "itorah.services.section.identity" = "Linked Identities";
 "itorah.services.section.google" = "Google Workspace";
-"itorah.services.section.developer" = "Developer";
-"itorah.services.section.productivity" = "Productivity";
+"itorah.services.section.developer" = "Developer & Cloud";
+"itorah.services.section.productivity" = "Productivity & Storage";
 "itorah.services.loading" = "Loading available services…";
 "itorah.services.connect" = "Connect";
 "itorah.services.disconnect" = "Disconnect";
@@ -41,7 +41,7 @@
 "itorah.services.disconnectAction" = "Disconnect Service";
 "itorah.services.securityFooter" = "OAuth tokens are encrypted per-account on your iTorah server vault and never shared with third parties. You can disconnect any service at any time.";
 "itorah.services.googleConnectAll" = "Connect All Google Services";
-"itorah.services.googleConnectAllSubtitle" = "Google Account, Gmail, Calendar & Drive in one tap";
+"itorah.services.googleConnectAllSubtitle" = "Gmail, Calendar, Drive, Docs, Sheets, Contacts & more in one tap";
 "itorah.services.connectAllAction" = "Connect All";
 "itorah.services.placardBody" = "Link external accounts (Apple, Google, GitHub, Asana, and more) to your iTorah Account for instant sign-in and secure access across your apps and AI agents.";
 "itorah.mcp.title" = "AI Agents & MCP";
@@ -68,3 +68,16 @@
 "itorah.mcp.srv.appio" = "Appio";
 "itorah.mcp.srv.gsd" = "GSD";
 "itorah.mcp.srv.lorvex" = "Lorvex";
+"itorah.services.section.icloud" = "Apple iCloud";
+"itorah.services.section.communication" = "Communication & Media";
+"itorah.services.icloudConnectAll" = "Connect All iCloud Services";
+"itorah.services.icloudConnectAllSubtitle" = "Mail, Calendar, Contacts & Reminders in one tap";
+"itorah.credentials.icloudHint" = "Enter your Apple ID and an App-Specific Password from account.apple.com";
+"itorah.credentials.tokenHint" = "Verified live against the provider and stored encrypted in your account vault";
+"itorah.credentials.appleIDPlaceholder" = "Apple ID email";
+"itorah.credentials.appPasswordPlaceholder" = "App-Specific Password (xxxx-xxxx-xxxx-xxxx)";
+"itorah.credentials.apiTokenPlaceholder" = "Paste API Token";
+"itorah.credentials.botTokenPlaceholder" = "Paste Bot Token from BotFather";
+"itorah.credentials.openApplePortal" = "Generate App-Specific Password on Apple";
+"itorah.credentials.openTokenPortal" = "Open Token Settings";
+"itorah.credentials.verifyAndConnect" = "Verify & Connect";

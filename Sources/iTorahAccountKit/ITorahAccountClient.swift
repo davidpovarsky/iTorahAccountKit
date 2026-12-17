@@ -205,6 +205,27 @@ public final class ITorahAccountClient: @unchecked Sendable {
         _ = try await sendRaw(path: "/api/auth/connections/revoke", method: "POST", body: ["client_id": clientID], bearerToken: bearerToken)
     }
 
+    func connectProviderCredentials(
+        provider: String,
+        appleID: String? = nil,
+        appPassword: String? = nil,
+        apiToken: String? = nil,
+        bundle: String? = nil,
+        bearerToken: String
+    ) async throws {
+        var body: [String: String] = [:]
+        if let appleID, !appleID.isEmpty { body["apple_id"] = appleID }
+        if let appPassword, !appPassword.isEmpty { body["app_password"] = appPassword }
+        if let apiToken, !apiToken.isEmpty { body["api_token"] = apiToken }
+        if let bundle, !bundle.isEmpty { body["bundle"] = bundle }
+        _ = try await sendRaw(
+            path: "/api/auth/providers/\(provider)/credentials",
+            method: "POST",
+            body: body,
+            bearerToken: bearerToken
+        )
+    }
+
     func disconnectProvider(provider: String, bearerToken: String) async throws {
         _ = try await sendRaw(path: "/api/auth/providers/\(provider)/disconnect", method: "POST", body: [:], bearerToken: bearerToken)
     }

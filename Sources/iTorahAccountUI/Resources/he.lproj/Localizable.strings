@@ -30,8 +30,8 @@
 "itorah.services.sheetSubtitle" = "Apple, Google, GitHub, Asana ועוד";
 "itorah.services.section.identity" = "זהויות מקושרות";
 "itorah.services.section.google" = "שירותי Google";
-"itorah.services.section.developer" = "פיתוח";
-"itorah.services.section.productivity" = "פרודוקטיביות";
+"itorah.services.section.developer" = "פיתוח וענן";
+"itorah.services.section.productivity" = "פרודוקטיביות ואחסון";
 "itorah.services.loading" = "טוען שירותים זמינים…";
 "itorah.services.connect" = "חבר";
 "itorah.services.disconnect" = "נתק";
@@ -41,7 +41,7 @@
 "itorah.services.disconnectAction" = "נתק שירות";
 "itorah.services.securityFooter" = "אסימוני ה־OAuth נשמרים מוצפנים בכספת האישית של חשבון iTorah בשרת שלך ואינם משותפים עם צד שלישי. ניתן לנתק כל שירות בכל רגע.";
 "itorah.services.googleConnectAll" = "חבר את כל שירותי Google";
-"itorah.services.googleConnectAllSubtitle" = "חשבון Google, Gmail, יומן ו־Drive בלחיצה אחת";
+"itorah.services.googleConnectAllSubtitle" = "Gmail, יומן, Drive, Docs, Sheets, אנשי קשר ועוד בלחיצה אחת";
 "itorah.services.connectAllAction" = "חבר הכל";
 "itorah.services.placardBody" = "קשר חשבונות חיצוניים (Apple, Google, GitHub, Asana ועוד) לחשבון iTorah שלך לכניסה מהירה ולשיתוף מאובטח עם האפליקציות והסוכנים שלך.";
 "itorah.mcp.title" = "חיבור סוכני AI (MCP)";
@@ -68,3 +68,16 @@
 "itorah.mcp.srv.appio" = "Appio";
 "itorah.mcp.srv.gsd" = "GSD";
 "itorah.mcp.srv.lorvex" = "Lorvex";
+"itorah.services.section.icloud" = "Apple iCloud";
+"itorah.services.section.communication" = "תקשורת ומדיה";
+"itorah.services.icloudConnectAll" = "חבר את כל שירותי iCloud";
+"itorah.services.icloudConnectAllSubtitle" = "דואר, יומן, אנשי קשר ותזכורות בלחיצה אחת";
+"itorah.credentials.icloudHint" = "הזן את Apple ID וסיסמה ייעודית ליישומים מ־account.apple.com";
+"itorah.credentials.tokenHint" = "האסימון יאומת ישירות מול השירות ויישמר מוצפן בכספת החשבון";
+"itorah.credentials.appleIDPlaceholder" = "אימייל Apple ID";
+"itorah.credentials.appPasswordPlaceholder" = "סיסמה ייעודית ליישומים (xxxx-xxxx-xxxx-xxxx)";
+"itorah.credentials.apiTokenPlaceholder" = "הדבק אסימון API";
+"itorah.credentials.botTokenPlaceholder" = "הדבק אסימון בוט מ־BotFather";
+"itorah.credentials.openApplePortal" = "יצירת סיסמת יישום ב־Apple";
+"itorah.credentials.openTokenPortal" = "פתיחת דף יצירת האסימון";
+"itorah.credentials.verifyAndConnect" = "אמת וחבר";
