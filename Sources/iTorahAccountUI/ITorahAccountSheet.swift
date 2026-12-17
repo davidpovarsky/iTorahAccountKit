@@ -64,7 +64,7 @@ public struct ITorahAccountSheet: View {
                     if let session = store.activeSession {
                         activeProfileCard(session)
                         connectedServicesQuickCard
-                        accountsSwitcherCard(activeSubject: session.account.subject)
+                        accountsSwitcherCard()
                         signOutCard(subject: session.account.subject)
                     } else {
                         Button {
@@ -184,8 +184,8 @@ public struct ITorahAccountSheet: View {
         .background(Capsule().fill(color.opacity(0.12)))
     }
 
-    private func accountsSwitcherCard(activeSubject: String) -> some View {
-        let others = store.savedSessions.filter { $0.account.subject != activeSubject }
+    private func accountsSwitcherCard() -> some View {
+        let others = store.otherSessions
         return VStack(spacing: 0) {
             ForEach(others) { other in
                 Button {

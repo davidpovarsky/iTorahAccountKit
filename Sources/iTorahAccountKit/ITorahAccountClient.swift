@@ -102,7 +102,8 @@ public final class ITorahAccountClient: @unchecked Sendable {
         guard (200..<300).contains(http.statusCode) else {
             throw ITorahAuthError.fromServer(status: http.statusCode, code: decoded?.error ?? "http_\(http.statusCode)")
         }
-        guard let decoded else {
+        guard let decoded, decoded.ok != false,
+              decoded.account?.subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != true else {
             throw ITorahAuthError.server(http.statusCode, "invalid_json")
         }
         return decoded
