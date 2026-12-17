@@ -37,46 +37,35 @@ private struct ITorahSMCPShortcutsEnvelope: Decodable {
     let shortcuts: [ITorahSMCPShortcutItem]?
 }
 
-private struct ITorahSMCPInstallStatus: Decodable, Equatable, Sendable {
-    let installed: Bool
-    let shortcutName: String?
-    let shortcutVersion: String?
-    let installedAt: TimeInterval?
-    let lastRunAt: TimeInterval?
-    let runCount: Int?
+private struct ITorahSMCPCatalogCounts: Decodable {
     let serverCount: Int?
     let toolCount: Int?
 
     enum CodingKeys: String, CodingKey {
-        case installed
-        case shortcutName = "shortcut_name"
-        case shortcutVersion = "shortcut_version"
-        case installedAt = "installed_at"
-        case lastRunAt = "last_run_at"
-        case runCount = "run_count"
         case serverCount = "server_count"
         case toolCount = "tool_count"
     }
 
-    static func loadLocal(appGroupID: String = "group.com.itorah.shared") -> ITorahSMCPInstallStatus? {
-        guard let defaults = UserDefaults(suiteName: appGroupID),
-              defaults.bool(forKey: "itorah.smcp.shortcut.installed") else {
-            return nil
+    static func load(token: String) async throws -> Self {
+        let url = URL(string: "https://mcp.itorah.pp.ua/smcp-api/shortcut-status")!
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw URLError(.badServerResponse)
         }
-        let installedAt = defaults.double(forKey: "itorah.smcp.shortcut.installedAt")
-        let lastRunAt = defaults.double(forKey: "itorah.smcp.shortcut.lastRunAt")
-        let count = defaults.integer(forKey: "itorah.smcp.shortcut.runCount")
-        return ITorahSMCPInstallStatus(
-            installed: true,
-            shortcutName: defaults.string(forKey: "itorah.smcp.shortcut.name") ?? "iTorah SMCP",
-            shortcutVersion: defaults.string(forKey: "itorah.smcp.shortcut.version") ?? "2.1",
-            installedAt: installedAt > 0 ? installedAt : nil,
-            lastRunAt: lastRunAt > 0 ? lastRunAt : nil,
-            runCount: max(count, 1),
-            serverCount: nil,
-            toolCount: nil
-        )
+        return try JSONDecoder().decode(Self.self, from: data)
     }
+}
+
+@MainActor
+private func smcpDeviceRegistration(for store: ITorahAccountStore) -> ITorahSMCPDeviceRegistration? {
+    guard let subject = store.activeSession?.id,
+          let defaults = UserDefaults(suiteName: store.configuration.appGroupID) else {
+        return nil
+    }
+    return ITorahSMCPDeviceRegistration.load(subject: subject, from: defaults)
 }
 
 /// Native Apple-Settings-style AI Agents & MCP Connection screen:
@@ -88,7 +77,7 @@ public struct ITorahMCPHubView: View {
     @ObservedObject private var store: ITorahAccountStore
     @State private var copiedSlug: String?
     @State private var showMoreServers = false
-    @State private var smcpStatus: ITorahSMCPInstallStatus?
+    @State private var deviceRegistration: ITorahSMCPDeviceRegistration?
     @State private var confirmRevoke: ITorahAuthorizedClient?
     @State private var revokingID: String?
     @State private var copyHaptic = 0
@@ -187,14 +176,14 @@ public struct ITorahMCPHubView: View {
         .sensoryFeedback(.success, trigger: copyHaptic)
         .refreshable {
             await store.refreshConnections()
-            await refreshSMCPStatus()
+            refreshDeviceRegistration()
         }
-        .task {
+        .task(id: store.activeSession?.id) {
+            refreshDeviceRegistration()
             await store.refreshConnections()
-            await refreshSMCPStatus()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-            Task { await refreshSMCPStatus() }
+            refreshDeviceRegistration()
         }
         .confirmationDialog(
             Text("itorah.mcp.revokeConfirmTitle", bundle: .module),
@@ -218,7 +207,7 @@ public struct ITorahMCPHubView: View {
     }
 
     private func smcpEndpointRow(_ ep: ITorahMCPEndpoint) -> some View {
-        let isInstalled = smcpStatus?.installed == true
+        let isInstalled = deviceRegistration != nil
         return HStack(spacing: 12) {
             ITorahShortcutsAppIcon(size: 34)
 
@@ -238,7 +227,7 @@ public struct ITorahMCPHubView: View {
             if isInstalled {
                 HStack(spacing: 4) {
                     ITorahInlineCheckmarkBadge(animateOnAppear: false, size: 15)
-                    Text("itorah.mcp.smcpShortcuts.verifiedInstalled", bundle: .module)
+                    Text("itorah.mcp.smcpDetail.registered", bundle: .module)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.green)
                 }
@@ -364,46 +353,26 @@ public struct ITorahMCPHubView: View {
         }
     }
 
-    private func refreshSMCPStatus() async {
-        let local = ITorahSMCPInstallStatus.loadLocal(appGroupID: store.configuration.appGroupID)
-        if let local {
-            smcpStatus = local
-        }
-        guard let token = store.activeSession?.sessionToken,
-              let url = URL(string: "https://mcp.itorah.pp.ua/smcp-api/shortcut-status") else {
-            return
-        }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 8
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              let http = resp as? HTTPURLResponse,
-              http.statusCode == 200,
-              let remote = try? JSONDecoder().decode(ITorahSMCPInstallStatus.self, from: data) else {
-            return
-        }
-        if remote.installed {
-            smcpStatus = remote
-        } else if local == nil {
-            smcpStatus = remote
-        }
+    private func refreshDeviceRegistration() {
+        deviceRegistration = smcpDeviceRegistration(for: store)
     }
 }
 
 /// Embedded Shortcuts MCP detail screen reached directly from the "Shortcuts MCP" row:
 /// - Copy MCP URL (`https://mcp.itorah.pp.ua/smcp`).
 /// - Install the single unified `iTorah SMCP` shortcut via native iOS Share/Open-in-Shortcuts (or iCloud link if configured).
-/// - Displays REAL installation verification populated by `RegisterSMCPShortcutIntent` on first run.
+/// - Shows registration from the current device separately from the account's server catalog.
 @MainActor
 private struct ITorahSMCPDetailView: View {
     @ObservedObject var store: ITorahAccountStore
     let endpoint: ITorahMCPEndpoint
 
     @State private var shortcutItem: ITorahSMCPShortcutItem = .fallback
-    @State private var status: ITorahSMCPInstallStatus?
+    @State private var deviceRegistration: ITorahSMCPDeviceRegistration?
+    @State private var catalogCounts: ITorahSMCPCatalogCounts?
+    @State private var catalogRequestID: UUID?
+    @State private var triggerRequestID: UUID?
     @State private var isDownloading = false
-    @State private var isTriggering = false
     @State private var triggerNotice: String?
     @State private var copiedURL = false
     @State private var shareFileURL: URL?
@@ -411,8 +380,10 @@ private struct ITorahSMCPDetailView: View {
     @State private var hapticTrigger = 0
 
     private var isInstalled: Bool {
-        status?.installed == true
+        deviceRegistration != nil
     }
+
+    private var isTriggering: Bool { triggerRequestID != nil }
 
     var body: some View {
         List {
@@ -539,22 +510,18 @@ private struct ITorahSMCPDetailView: View {
                 }
                 .padding(.vertical, 4)
 
-                if isInstalled {
-                    if let lastRun = status?.lastRunAt {
-                        LabeledContent {
-                            Text(Date(timeIntervalSince1970: lastRun), style: .relative)
-                                .foregroundStyle(.secondary)
-                        } label: {
-                            Text("itorah.mcp.smcpDetail.lastRun", bundle: .module)
-                        }
+                if let servers = catalogCounts?.serverCount {
+                    LabeledContent {
+                        Text(servers, format: .number)
+                    } label: {
+                        Text("itorah.mcp.smcpDetail.catalogServers", bundle: .module)
                     }
-                    if let tools = status?.toolCount, let servers = status?.serverCount, (tools > 0 || servers > 0) {
-                        LabeledContent {
-                            Text("\(servers) / \(tools)")
-                                .foregroundStyle(.secondary)
-                        } label: {
-                            Text("itorah.mcp.smcpDetail.syncedCatalog", bundle: .module)
-                        }
+                }
+                if let tools = catalogCounts?.toolCount {
+                    LabeledContent {
+                        Text(tools, format: .number)
+                    } label: {
+                        Text("itorah.mcp.smcpDetail.catalogTools", bundle: .module)
                     }
                 }
 
@@ -574,9 +541,7 @@ private struct ITorahSMCPDetailView: View {
                             Text(
                                 isTriggering
                                     ? "itorah.mcp.smcpDetail.triggering"
-                                    : (isInstalled
-                                        ? "itorah.mcp.smcpDetail.runSyncNow"
-                                        : "itorah.mcp.smcpDetail.runFirstTime"),
+                                    : "itorah.mcp.smcpDetail.requestSync",
                                 bundle: .module
                             )
                             if let triggerNotice {
@@ -587,8 +552,19 @@ private struct ITorahSMCPDetailView: View {
                         }
                     }
                 }
-                .disabled(isTriggering)
+                .disabled(isTriggering || !store.isSignedIn)
                 .accessibilityIdentifier("itorah.mcp.smcpShortcut.runNow")
+
+                Button {
+                    Task { await openShortcut() }
+                } label: {
+                    Label {
+                        Text("itorah.mcp.smcpDetail.runInShortcuts", bundle: .module)
+                    } icon: {
+                        Image(systemName: "arrow.up.forward.app")
+                    }
+                }
+                .disabled(!store.isSignedIn)
             } header: {
                 Text("itorah.mcp.smcpDetail.shortcutHeader", bundle: .module)
             } footer: {
@@ -602,7 +578,14 @@ private struct ITorahSMCPDetailView: View {
             await refreshAll()
         }
         .task {
-            await refreshAll()
+            await loadCatalog()
+        }
+        .task(id: store.activeSession?.sessionToken) {
+            catalogCounts = nil
+            triggerRequestID = nil
+            triggerNotice = nil
+            errorMessage = nil
+            await refreshStatus()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             Task { await refreshStatus() }
@@ -659,33 +642,34 @@ private struct ITorahSMCPDetailView: View {
     }
 
     private func triggerViaSilentPush() async {
+        guard let token = store.activeSession?.sessionToken, triggerRequestID == nil else { return }
+        let requestID = UUID()
         errorMessage = nil
         triggerNotice = nil
-        isTriggering = true
-        defer { isTriggering = false }
-
-        let prevCount = status?.runCount ?? 0
-        let prevLastRun = status?.lastRunAt ?? 0
-        let wasInstalled = isInstalled
+        triggerRequestID = requestID
+        defer {
+            if triggerRequestID == requestID { triggerRequestID = nil }
+        }
 
         do {
             try await store.triggerSMCPShortcutViaNotification()
-            hapticTrigger += 1
+            guard triggerRequestID == requestID, store.activeSession?.sessionToken == token else { return }
             triggerNotice = NSLocalizedString("itorah.mcp.smcpDetail.triggerSent", bundle: .module, comment: "")
-
-            for _ in 0..<20 {
-                try? await Task.sleep(nanoseconds: 600_000_000)
-                await refreshStatus()
-                let newCount = status?.runCount ?? 0
-                let newLastRun = status?.lastRunAt ?? 0
-                if newCount > prevCount || newLastRun > prevLastRun || (!wasInstalled && isInstalled) {
-                    hapticTrigger += 1
-                    triggerNotice = NSLocalizedString("itorah.mcp.smcpDetail.triggerCompleted", bundle: .module, comment: "")
-                    return
-                }
-            }
         } catch {
+            guard triggerRequestID == requestID, store.activeSession?.sessionToken == token else { return }
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func openShortcut() async {
+        errorMessage = nil
+        var components = URLComponents()
+        components.scheme = "shortcuts"
+        components.host = "run-shortcut"
+        components.queryItems = [URLQueryItem(name: "name", value: shortcutItem.name)]
+        guard let url = components.url, await UIApplication.shared.open(url) else {
+            errorMessage = NSLocalizedString("itorah.mcp.smcpDetail.openFailed", bundle: .module, comment: "")
+            return
         }
     }
 
@@ -710,29 +694,20 @@ private struct ITorahSMCPDetailView: View {
     }
 
     private func refreshStatus() async {
-        let local = ITorahSMCPInstallStatus.loadLocal(appGroupID: store.configuration.appGroupID)
-        if let local {
-            status = local
-        }
-        guard let token = store.activeSession?.sessionToken,
-              let url = URL(string: "https://mcp.itorah.pp.ua/smcp-api/shortcut-status") else {
+        deviceRegistration = smcpDeviceRegistration(for: store)
+        let requestID = UUID()
+        catalogRequestID = requestID
+        guard let token = store.activeSession?.sessionToken else {
+            catalogCounts = nil
             return
         }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 8
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              let http = resp as? HTTPURLResponse,
-              http.statusCode == 200,
-              let remote = try? JSONDecoder().decode(ITorahSMCPInstallStatus.self, from: data) else {
+        let counts = try? await ITorahSMCPCatalogCounts.load(token: token)
+        guard !Task.isCancelled,
+              catalogRequestID == requestID,
+              store.activeSession?.sessionToken == token else {
             return
         }
-        if remote.installed {
-            status = remote
-        } else if local == nil {
-            status = remote
-        }
+        catalogCounts = counts
     }
 }
 
