@@ -18,9 +18,7 @@ public struct ITorahAuthView: View {
     @State private var mode: ITorahAuthMode
     @State private var username = ""
     @State private var password = ""
-    @State private var ownerPassword = ""
     @State private var showPassword = false
-    @State private var showOwnerLogin = false
     @State private var errorMessage: String?
     @State private var shakeCount: CGFloat = 0
     @State private var errorHapticTrigger = 0
@@ -31,7 +29,7 @@ public struct ITorahAuthView: View {
     @Namespace private var tabNamespace
 
     @FocusState private var focusedField: Field?
-    private enum Field { case username, password, ownerPassword }
+    private enum Field { case username, password }
 
     private let onAuthenticated: ((ITorahAccountSession) -> Void)?
 
@@ -46,9 +44,6 @@ public struct ITorahAuthView: View {
     }
 
     private var canSubmit: Bool {
-        if showOwnerLogin {
-            return !ownerPassword.isEmpty && !store.isBusy
-        }
         let u = username.trimmingCharacters(in: .whitespacesAndNewlines)
         return u.count >= 3 && password.count >= 8 && !store.isBusy
     }
@@ -64,9 +59,7 @@ public struct ITorahAuthView: View {
                         headerEmblem
                             .padding(.top, 10)
 
-                        if !showOwnerLogin {
-                            segmentedModePicker
-                        }
+                        segmentedModePicker
 
                         formCard
                             .modifier(ITorahShakeEffect(shakes: shakeCount))
@@ -96,11 +89,7 @@ public struct ITorahAuthView: View {
 
                         submitButton
 
-                        if !showOwnerLogin {
-                            socialProvidersSection
-                        }
-
-                        ownerToggleButton
+                        socialProvidersSection
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 28)
@@ -176,9 +165,7 @@ public struct ITorahAuthView: View {
 
             VStack(spacing: 5) {
                 Text(
-                    showOwnerLogin
-                        ? "itorah.auth.owner.title"
-                        : (mode == .signUp ? "itorah.auth.signup.title" : "itorah.auth.signin.title"),
+                    mode == .signUp ? "itorah.auth.signup.title" : "itorah.auth.signin.title",
                     bundle: .module
                 )
                 .font(.title2.bold())
@@ -228,23 +215,7 @@ public struct ITorahAuthView: View {
 
     private var formCard: some View {
         VStack(spacing: 14) {
-            if showOwnerLogin {
-                fieldContainer(focused: focusedField == .ownerPassword) {
-                    Image(systemName: "key.fill")
-                        .foregroundStyle(.secondary)
-                    SecureField(
-                        text: $ownerPassword,
-                        prompt: Text("itorah.auth.owner.passwordPlaceholder", bundle: .module)
-                    ) {
-                        Text("itorah.auth.owner.passwordPlaceholder", bundle: .module)
-                    }
-                    .textContentType(.password)
-                    .focused($focusedField, equals: .ownerPassword)
-                    .submitLabel(.go)
-                    .onSubmit { Task { await submit() } }
-                }
-            } else {
-                fieldContainer(focused: focusedField == .username) {
+            fieldContainer(focused: focusedField == .username) {
                     Image(systemName: "envelope.fill")
                         .foregroundStyle(.secondary)
                     TextField(
@@ -309,7 +280,6 @@ public struct ITorahAuthView: View {
                     .padding(.horizontal, 4)
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-            }
         }
         .padding(16)
         .background(
@@ -348,9 +318,7 @@ public struct ITorahAuthView: View {
                 Text(
                     store.isBusy
                         ? "itorah.auth.authenticating"
-                        : (showOwnerLogin
-                            ? "itorah.auth.owner.submit"
-                            : (mode == .signUp ? "itorah.auth.signup.submit" : "itorah.auth.signin.submit")),
+                        : (mode == .signUp ? "itorah.auth.signup.submit" : "itorah.auth.signin.submit"),
                     bundle: .module
                 )
                 .font(.headline)
@@ -375,20 +343,6 @@ public struct ITorahAuthView: View {
         .animation(.easeOut(duration: 0.2), value: canSubmit)
     }
 
-    private var ownerToggleButton: some View {
-        Button {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
-                showOwnerLogin.toggle()
-                errorMessage = nil
-            }
-        } label: {
-            Text(showOwnerLogin ? "itorah.auth.backToAccount" : "itorah.auth.owner.toggle", bundle: .module)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(.secondary)
-        }
-        .padding(.top, 2)
-    }
-
     private func submit() async {
         focusedField = nil
         withAnimation(.easeOut(duration: 0.2)) {
@@ -396,9 +350,7 @@ public struct ITorahAuthView: View {
         }
         do {
             let session: ITorahAccountSession
-            if showOwnerLogin {
-                session = try await store.signInAsOwner(password: ownerPassword)
-            } else if mode == .signUp {
+            if mode == .signUp {
                 session = try await store.signUp(username: username, password: password)
             } else {
                 session = try await store.signIn(username: username, password: password)
