@@ -61,6 +61,8 @@ public struct ITorahAuthView: View {
 
                         segmentedModePicker
 
+                        socialProvidersSection
+
                         formCard
                             .modifier(ITorahShakeEffect(shakes: shakeCount))
 
@@ -88,8 +90,6 @@ public struct ITorahAuthView: View {
                         }
 
                         submitButton
-
-                        socialProvidersSection
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 28)
@@ -375,22 +375,13 @@ public struct ITorahAuthView: View {
 
     private var socialProvidersSection: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 1)
-                Text("itorah.auth.orContinueWith", bundle: .module)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 1)
-            }
-            .padding(.vertical, 4)
-
             SignInWithAppleButton(.continue) { request in
                 request.requestedScopes = [.fullName, .email]
             } onCompletion: { result in
                 Task { await handleAppleSignIn(result) }
             }
             .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .frame(maxWidth: .infinity)
             .frame(height: 50)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
@@ -423,6 +414,18 @@ public struct ITorahAuthView: View {
                     }
                 }
             }
+
+            HStack(spacing: 10) {
+                Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 1)
+                Text("itorah.auth.orContinueWith", bundle: .module)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
+                Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 1)
+            }
+            .padding(.vertical, 4)
         }
     }
 

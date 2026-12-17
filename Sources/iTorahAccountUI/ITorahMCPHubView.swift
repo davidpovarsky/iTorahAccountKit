@@ -223,7 +223,7 @@ public struct ITorahMCPHubView: View {
             ITorahShortcutsAppIcon(size: 34)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(localizedName(for: ep))
+                Text(localizedName(for: ep), bundle: .module)
                     .font(.body.weight(.medium))
                 Text(ep.url)
                     .font(.caption.monospaced())
@@ -256,7 +256,7 @@ public struct ITorahMCPHubView: View {
             ITorahMCPServiceIcon(ep.slug, size: 34)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(localizedName(for: ep))
+                Text(localizedName(for: ep), bundle: .module)
                     .font(.body.weight(.medium))
                 Text(ep.url)
                     .font(.caption.monospaced())
