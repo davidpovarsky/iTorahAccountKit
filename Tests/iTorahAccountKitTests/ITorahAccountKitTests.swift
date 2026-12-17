@@ -37,3 +37,11 @@ final class ITorahAccountKitTests: XCTestCase {
         XCTAssertEqual(a3.initials, "דפ")
     }
 }
+
+extension ITorahAccountKitTests {
+    func testAccountRowsPreserveDistinctIDsWithTheSameName() {
+        let first = ITorahAccount(subject: "1", username: "one", displayName: "Sam")
+        let second = ITorahAccount(subject: "2", username: "two", displayName: "Sam")
+        XCTAssertEqual(uniqueAccountRows([first, second, first]), [first, second])
+    }
+}

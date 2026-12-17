@@ -10,7 +10,17 @@ import UserNotifications
 public final class ITorahAccountStore: ObservableObject {
     public static let shared = ITorahAccountStore()
 
-    @Published public private(set) var activeSession: ITorahAccountSession?
+    @Published public private(set) var activeSession: ITorahAccountSession? {
+        didSet {
+            guard oldValue?.sessionToken != activeSession?.sessionToken else { return }
+            devices = []
+            providers = []
+            authorizedClients = []
+            mcpEndpoints = []
+            deviceCount = 0
+            toolCount = 0
+        }
+    }
     @Published public private(set) var savedSessions: [ITorahAccountSession] = []
     @Published public private(set) var isBusy = false
     @Published public private(set) var deviceCount = 0
@@ -109,7 +119,7 @@ public final class ITorahAccountStore: ObservableObject {
 
     public func reloadFromSharedKeychain() {
         let loaded = vault.load()
-        savedSessions = loaded.sessions
+        savedSessions = uniqueAccountRows(loaded.sessions)
         if let activeID = loaded.activeSubject,
            let match = loaded.sessions.first(where: { $0.account.subject == activeID }) {
             activeSession = match
@@ -182,6 +192,7 @@ public final class ITorahAccountStore: ObservableObject {
         guard let current = activeSession else { return }
         do {
             let profile = try await client.fetchProfile(token: current.sessionToken)
+            guard activeSession?.sessionToken == current.sessionToken else { return }
             var updated = current
             if let account = profile.account {
                 updated = ITorahAccountSession(
@@ -196,6 +207,7 @@ public final class ITorahAccountStore: ObservableObject {
             toolCount = profile.toolCount ?? toolCount
             upsertSession(updated, activate: true)
         } catch ITorahAuthError.unauthorized, ITorahAuthError.invalidCredentials {
+            guard activeSession?.sessionToken == current.sessionToken else { return }
             removeSessionLocally(subject: current.account.subject)
         } catch {
             // Keep cached session on transient offline errors.
@@ -209,6 +221,7 @@ public final class ITorahAccountStore: ObservableObject {
         }
         do {
             let res = try await client.linkPush(token: current.sessionToken, pushKey: pushKey, deviceName: currentDeviceName())
+            guard activeSession?.sessionToken == current.sessionToken else { return }
             var updated = current
             updated.pushLinked = res.pushLinked ?? true
             if let dev = res.deviceID { updated.deviceID = dev }
@@ -231,6 +244,7 @@ public final class ITorahAccountStore: ObservableObject {
         guard let targetSubject else { return }
         if let token = savedSessions.first(where: { $0.account.subject == targetSubject })?.sessionToken {
             await client.logout(token: token)
+            guard savedSessions.contains(where: { $0.account.subject == targetSubject && $0.sessionToken == token }) else { return }
         }
         removeSessionLocally(subject: targetSubject)
     }
@@ -272,7 +286,10 @@ public final class ITorahAccountStore: ObservableObject {
 
     public func refreshProviders() async {
         do {
-            providers = try await client.fetchProviders(bearerToken: activeSession?.sessionToken)
+            let token = activeSession?.sessionToken
+            let list = try await client.fetchProviders(bearerToken: token)
+            guard token == activeSession?.sessionToken else { return }
+            providers = uniqueAccountRows(list)
         } catch {
             // Keep previous providers list on transient offline errors.
         }
@@ -320,6 +337,7 @@ public final class ITorahAccountStore: ObservableObject {
     public func updateDisplayName(_ name: String) async throws {
         guard let current = activeSession else { throw ITorahAuthError.unauthorized }
         let updatedAccount = try await client.updateDisplayName(name, bearerToken: current.sessionToken)
+        guard activeSession?.sessionToken == current.sessionToken else { throw ITorahAuthError.unauthorized }
         let updated = ITorahAccountSession(
             account: updatedAccount,
             sessionToken: current.sessionToken,
@@ -336,7 +354,8 @@ public final class ITorahAccountStore: ObservableObject {
             return
         }
         if let list = try? await client.fetchDevices(bearerToken: token) {
-            devices = list
+            guard token == activeSession?.sessionToken else { return }
+            devices = uniqueAccountRows(list)
         }
     }
 
@@ -352,9 +371,10 @@ public final class ITorahAccountStore: ObservableObject {
         }
         do {
             let res = try await client.fetchConnections(bearerToken: token)
-            authorizedClients = res.connections
+            guard token == activeSession?.sessionToken else { return }
+            authorizedClients = uniqueAccountRows(res.connections)
             if !res.endpoints.isEmpty {
-                mcpEndpoints = res.endpoints
+                mcpEndpoints = uniqueAccountRows(res.endpoints)
             }
         } catch {
             // Keep cached values on transient network errors.
@@ -422,4 +442,10 @@ public final class ITorahAccountStore: ObservableObject {
         return "iTorah Device"
         #endif
     }
+}
+
+// Preserve server ordering and keep distinct identities even when names match.
+func uniqueAccountRows<Row: Identifiable>(_ rows: [Row]) -> [Row] {
+    var seen = Set<Row.ID>()
+    return rows.filter { seen.insert($0.id).inserted }
 }
