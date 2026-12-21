@@ -1,0 +1,28 @@
+path	size	category
+.github/workflows/evidence-hygiene-guard.yml	3799	בנייה וכלים
+.gitignore	538	משאבים ונכסים
+AGENTS.md	2255	תיעוד
+CLAUDE.md	2255	תיעוד
+EVIDENCE_ARCHIVE.md	1266	תיעוד
+Package.swift	856	בנייה וכלים
+Sources/iTorahAccountKit/ExternalProviders.swift	2187	שירותים וליבה
+Sources/iTorahAccountKit/ITorahAccountClient.swift	11302	שירותים וליבה
+Sources/iTorahAccountKit/ITorahAccountStore.swift	24182	שירותים וליבה
+Sources/iTorahAccountKit/ITorahSMCPDeviceRegistration.swift	1132	מימוש
+Sources/iTorahAccountKit/Models.swift	7864	מודלים וחוזים
+Sources/iTorahAccountKit/Resources/en.lproj/Localizable.strings	700	משאבים ונכסים
+Sources/iTorahAccountKit/Resources/he.lproj/Localizable.strings	836	משאבים ונכסים
+Sources/iTorahAccountKit/SharedKeychainVault.swift	2894	מימוש
+Sources/iTorahAccountUI/Animations.swift	6463	מסכים וממשק
+Sources/iTorahAccountUI/ITorahAccountAvatar.swift	2203	מסכים וממשק
+Sources/iTorahAccountUI/ITorahAccountSheet.swift	10690	מסכים וממשק
+Sources/iTorahAccountUI/ITorahAuthView.swift	18840	מסכים וממשק
+Sources/iTorahAccountUI/ITorahBrandIcons.swift	40401	מסכים וממשק
+Sources/iTorahAccountUI/ITorahConnectedServicesView.swift	26436	מסכים וממשק
+Sources/iTorahAccountUI/ITorahMCPHubView.swift	29119	מסכים וממשק
+Sources/iTorahAccountUI/OAuthWebSessionRunner.swift	2012	מסכים וממשק
+Sources/iTorahAccountUI/Resources/en.lproj/Localizable.strings	6727	מסכים וממשק
+Sources/iTorahAccountUI/Resources/he.lproj/Localizable.strings	8019	מסכים וממשק
+Tests/iTorahAccountKitTests/AccountBindingTests.swift	9641	בדיקות
+Tests/iTorahAccountKitTests/ITorahAccountKitTests.swift	2473	בדיקות
+Tests/iTorahAccountKitTests/ITorahSMCPDeviceRegistrationTests.swift	950	בדיקות

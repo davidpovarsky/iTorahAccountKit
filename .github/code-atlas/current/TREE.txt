@@ -1,0 +1,16 @@
+# iTorahAccountKit · feat/clean-apple-icons-20261221 · eb34a00a20 · 27 tracked paths (synced 2026-12-21)
+
+.github/  (1)
+  .github/workflows/  (1)
+.gitignore
+AGENTS.md
+CLAUDE.md
+EVIDENCE_ARCHIVE.md
+Package.swift
+Sources/  (18)
+  Sources/iTorahAccountKit/  (8)
+    Sources/iTorahAccountKit/Resources/  (2)
+  Sources/iTorahAccountUI/  (10)
+    Sources/iTorahAccountUI/Resources/  (2)
+Tests/  (3)
+  Tests/iTorahAccountKitTests/  (3)
