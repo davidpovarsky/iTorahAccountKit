@@ -12,19 +12,19 @@ public struct ITorahAccountAvatar: View {
         self.showStatusRing = showStatusRing
     }
 
-    private var gradientColors: [Color] {
+    private var avatarColor: Color {
         guard let key = account?.subject else {
-            return [.indigo, .blue]
+            return Color(uiColor: .systemBlue)
         }
-        let palettes: [[Color]] = [
-            [.indigo, .blue],
-            [.blue, .cyan],
-            [.purple, .indigo],
-            [.teal, .blue],
-            [.indigo, .mint],
+        let palette: [Color] = [
+            Color(uiColor: .systemBlue),
+            Color(uiColor: .systemIndigo),
+            Color(uiColor: .systemTeal),
+            Color(uiColor: .systemPurple),
+            Color(uiColor: .systemCyan),
         ]
         let hash = key.unicodeScalars.reduce(0) { ($0 &* 31) &+ Int($1.value) }
-        return palettes[abs(hash) % palettes.count]
+        return palette[abs(hash) % palette.count]
     }
 
     public var body: some View {
@@ -32,23 +32,14 @@ public struct ITorahAccountAvatar: View {
             if showStatusRing, account != nil {
                 Circle()
                     .strokeBorder(
-                        AngularGradient(
-                            colors: [.indigo, .blue, .mint, .indigo],
-                            center: .center
-                        ),
-                        lineWidth: max(1.8, size * 0.055)
+                        avatarColor.opacity(0.32),
+                        lineWidth: max(1.5, size * 0.05)
                     )
                     .frame(width: size, height: size)
             }
 
             Circle()
-                .fill(
-                    LinearGradient(
-                        colors: gradientColors,
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                .fill(avatarColor)
                 .frame(
                     width: showStatusRing && account != nil ? size - max(5, size * 0.14) : size,
                     height: showStatusRing && account != nil ? size - max(5, size * 0.14) : size
@@ -56,12 +47,13 @@ public struct ITorahAccountAvatar: View {
                 .overlay {
                     if let account {
                         Text(account.initials)
-                            .font(.system(size: size * 0.36, weight: .bold, design: .rounded))
+                            .font(.system(size: size * 0.36, weight: .semibold, design: .rounded))
                             .foregroundStyle(.white)
                     } else {
                         Image(systemName: "person.fill")
-                            .font(.system(size: size * 0.44, weight: .semibold))
+                            .font(.system(size: size * 0.44, weight: .medium))
                             .foregroundStyle(.white)
+                            .symbolRenderingMode(.monochrome)
                     }
                 }
         }

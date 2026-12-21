@@ -294,14 +294,7 @@ public struct ITorahMCPHubView: View {
 
     private func agentRow(_ client: ITorahAuthorizedClient) -> some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color.indigo.opacity(0.12))
-                    .frame(width: 34, height: 34)
-                Image(systemName: "sparkles")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.indigo)
-            }
+            ITorahSystemIconBadge("sparkles", color: Color(uiColor: .systemIndigo), size: 28)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(client.name)
@@ -495,19 +488,13 @@ private struct ITorahSMCPDetailView: View {
                         .background(
                             Group {
                                 if isInstalled {
-                                    Capsule().fill(Color.indigo.opacity(0.12))
+                                    Capsule().fill(Color(uiColor: .systemBlue).opacity(0.12))
                                 } else {
-                                    Capsule().fill(
-                                        LinearGradient(
-                                            colors: [Color(red: 0.98, green: 0.31, blue: 0.54), Color(red: 0.36, green: 0.42, blue: 0.96)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
+                                    Capsule().fill(Color(uiColor: .systemBlue))
                                 }
                             }
                         )
-                        .foregroundStyle(isInstalled ? Color.indigo : Color.white)
+                        .foregroundStyle(isInstalled ? Color(uiColor: .systemBlue) : Color.white)
                     }
                     .buttonStyle(.plain)
                     .disabled(isDownloading)

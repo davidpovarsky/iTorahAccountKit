@@ -80,7 +80,7 @@ public struct ITorahAccountSheet: View {
                             .frame(height: 50)
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.indigo)
+                        .tint(Color(uiColor: .systemBlue))
                     }
                 }
                 .padding(.horizontal, 18)
@@ -220,14 +220,7 @@ public struct ITorahAccountSheet: View {
                 showingAddAccount = true
             } label: {
                 HStack(spacing: 12) {
-                    Circle()
-                        .fill(Color.indigo.opacity(0.12))
-                        .frame(width: 38, height: 38)
-                        .overlay {
-                            Image(systemName: "person.badge.plus")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.indigo)
-                        }
+                    ITorahSystemIconBadge("person.badge.plus", color: Color(uiColor: .systemIndigo), size: 30)
                     Text("itorah.sheet.addAccount", bundle: .module)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
@@ -250,14 +243,7 @@ public struct ITorahAccountSheet: View {
             ITorahConnectedServicesView(store: store)
         } label: {
             HStack(spacing: 12) {
-                Circle()
-                    .fill(Color.blue.opacity(0.12))
-                    .frame(width: 38, height: 38)
-                    .overlay {
-                        Image(systemName: "link.circle.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.blue)
-                    }
+                ITorahSystemIconBadge("link", color: Color(uiColor: .systemBlue), size: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("itorah.services.title", bundle: .module)
                         .font(.subheadline.weight(.semibold))

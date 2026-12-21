@@ -24,7 +24,6 @@ public struct ITorahAuthView: View {
     @State private var errorHapticTrigger = 0
     @State private var successHapticTrigger = 0
     @State private var succeededAccount: ITorahAccount?
-    @State private var orbBreathing = false
     @Environment(\.colorScheme) private var colorScheme
     @Namespace private var tabNamespace
 
@@ -121,7 +120,6 @@ public struct ITorahAuthView: View {
             .sensoryFeedback(.error, trigger: errorHapticTrigger)
             .sensoryFeedback(.success, trigger: successHapticTrigger)
             .onAppear {
-                orbBreathing = true
                 Task { await store.refreshProviders() }
             }
         }
@@ -130,37 +128,18 @@ public struct ITorahAuthView: View {
     private var headerEmblem: some View {
         VStack(spacing: 12) {
             ZStack {
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [Color.indigo.opacity(0.28), Color.blue.opacity(0.0)],
-                            center: .center,
-                            startRadius: 8,
-                            endRadius: 56
-                        )
-                    )
-                    .frame(width: 108, height: 108)
-                    .scaleEffect(orbBreathing ? 1.09 : 0.94)
-                    .animation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true), value: orbBreathing)
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(Color(uiColor: .systemBlue))
+                    .frame(width: 60, height: 60)
 
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.indigo, Color.blue],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 64, height: 64)
-                    .shadow(color: Color.indigo.opacity(0.36), radius: 14, y: 8)
-                    .overlay {
-                        Image(systemName: store.isBusy ? "lock.rotation" : (mode == .signUp ? "person.badge.plus" : "checkmark.shield.fill"))
-                            .font(.system(size: 28, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .contentTransition(.symbolEffect(.replace))
-                            .symbolEffect(.pulse, isActive: store.isBusy)
-                    }
+                Image(systemName: store.isBusy ? "lock.rotation" : (mode == .signUp ? "person.badge.plus" : "checkmark.shield.fill"))
+                    .font(.system(size: 28, weight: .medium))
+                    .foregroundStyle(.white)
+                    .symbolRenderingMode(.monochrome)
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.pulse, isActive: store.isBusy)
             }
+            .accessibilityHidden(true)
 
             VStack(spacing: 5) {
                 Text(
@@ -281,7 +260,7 @@ public struct ITorahAuthView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(focused ? Color.indigo : Color.primary.opacity(0.08), lineWidth: focused ? 1.8 : 1)
+                .stroke(focused ? Color(uiColor: .systemBlue) : Color.primary.opacity(0.08), lineWidth: focused ? 1.8 : 1)
         )
         .animation(.easeOut(duration: 0.16), value: focused)
     }
@@ -307,15 +286,8 @@ public struct ITorahAuthView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 52)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: canSubmit ? [.indigo, .blue] : [.gray.opacity(0.45), .gray.opacity(0.45)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .shadow(color: canSubmit ? Color.indigo.opacity(0.32) : .clear, radius: 12, y: 6)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(canSubmit ? Color(uiColor: .systemBlue) : Color(uiColor: .systemGray4))
             )
         }
         .disabled(!canSubmit)

@@ -60,10 +60,7 @@ struct ITorahAuthSuccessOverlay: View {
                     Circle()
                         .trim(from: 0, to: circleTrim)
                         .stroke(
-                            AngularGradient(
-                                colors: [.green, .mint, .green],
-                                center: .center
-                            ),
+                            Color(uiColor: .systemGreen),
                             style: StrokeStyle(lineWidth: 4.5, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
@@ -145,16 +142,7 @@ public struct ITorahInlineCheckmarkBadge: View {
                 .opacity(haloOpacity)
 
             Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.22, green: 0.84, blue: 0.44),
-                            Color(red: 0.14, green: 0.72, blue: 0.34),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
+                .fill(Color(uiColor: .systemGreen))
                 .frame(width: size, height: size)
                 .scaleEffect(circleScale)
 

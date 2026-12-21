@@ -787,16 +787,42 @@ public struct ITorahExternalBrandIcon: View {
     }
 
     private var fallbackIcon: some View {
-        ZStack {
-            LinearGradient(colors: [.indigo, .blue], startPoint: .topLeading, endPoint: .bottomTrailing)
-            Image(systemName: "link")
-                .font(.system(size: size * 0.48, weight: .semibold))
-                .foregroundStyle(.white)
-        }
+        ITorahSystemIconBadge("link", color: Color(uiColor: .systemIndigo), size: size)
     }
 }
 
-/// Vivid Apple-style service icons for MCP Hub endpoints (Shortcuts diamonds, Location Conduit, Push Red Bell, Transit Maps).
+/// Unified flat Apple iOS Settings / Scripting-style squircle icon badge for generic
+/// system and navigation items (solid Apple system color, monochrome white SF Symbol,
+/// no gradients, gloss, or drop shadows). Real brand and service logos remain in
+/// `ITorahExternalBrandIcon` and `ITorahShortcutsAppIcon`.
+public struct ITorahSystemIconBadge: View {
+    public let systemName: String
+    public let color: Color
+    public var size: CGFloat
+
+    public init(_ systemName: String, color: Color, size: CGFloat = 28) {
+        self.systemName = systemName
+        self.color = color
+        self.size = size
+    }
+
+    public var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+                .fill(color)
+
+            Image(systemName: systemName)
+                .font(.system(size: size * 0.50, weight: .medium))
+                .foregroundStyle(.white)
+                .symbolRenderingMode(.monochrome)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Service icons for MCP Hub endpoints: keeps the real Apple Shortcuts layered-diamond
+/// icon for `smcp` and renders generic endpoints with clean flat Apple system badges.
 public struct ITorahMCPServiceIcon: View {
     public let slug: String
     public var size: CGFloat
@@ -806,22 +832,29 @@ public struct ITorahMCPServiceIcon: View {
         self.size = size
     }
 
-    private var cornerRadius: CGFloat { size * 0.24 }
+    private var cornerRadius: CGFloat { size * 0.25 }
 
     public var body: some View {
         Group {
             switch slug {
-            case "smcp": shortcutsIcon
-            case "conduit": conduitIcon
-            case "push", "notify": pushIcon
-            case "transit", "lykta": transitIcon
-            case "lumen": lumenIcon
-            case "gsd": gsdIcon
-            default: genericIcon
+            case "smcp":
+                shortcutsIcon
+                    .frame(width: size, height: size)
+                    .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            case "conduit":
+                ITorahSystemIconBadge("location.fill", color: Color(uiColor: .systemBlue), size: size)
+            case "push", "notify":
+                ITorahSystemIconBadge("bell.badge.fill", color: Color(uiColor: .systemRed), size: size)
+            case "transit", "lykta":
+                ITorahSystemIconBadge("tram.fill", color: Color(uiColor: .systemGreen), size: size)
+            case "lumen":
+                ITorahSystemIconBadge("sun.max.fill", color: Color(uiColor: .systemOrange), size: size)
+            case "gsd":
+                ITorahSystemIconBadge("checkmark.circle.fill", color: Color(uiColor: .systemTeal), size: size)
+            default:
+                ITorahSystemIconBadge("sparkles", color: Color(uiColor: .systemIndigo), size: size)
             }
         }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .environment(\.layoutDirection, .leftToRight)
         .accessibilityHidden(true)
     }
@@ -845,84 +878,6 @@ public struct ITorahMCPServiceIcon: View {
                 .frame(width: d, height: d)
                 .rotationEffect(.degrees(45))
                 .offset(y: -size * 0.10)
-        }
-    }
-
-    private var conduitIcon: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.08, green: 0.58, blue: 1.00), Color(red: 0.00, green: 0.40, blue: 0.94)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            Image(systemName: "location.fill")
-                .font(.system(size: size * 0.50, weight: .semibold))
-                .foregroundStyle(.white)
-        }
-    }
-
-    private var pushIcon: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(red: 1.00, green: 0.31, blue: 0.26), Color(red: 0.92, green: 0.16, blue: 0.14)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            Image(systemName: "bell.badge.fill")
-                .font(.system(size: size * 0.50, weight: .semibold))
-                .foregroundStyle(.white)
-        }
-    }
-
-    private var transitIcon: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.20, green: 0.80, blue: 0.42), Color(red: 0.08, green: 0.64, blue: 0.52)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            Image(systemName: "tram.fill")
-                .font(.system(size: size * 0.50, weight: .semibold))
-                .foregroundStyle(.white)
-        }
-    }
-
-    private var lumenIcon: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(red: 1.00, green: 0.72, blue: 0.12), Color(red: 0.98, green: 0.46, blue: 0.08)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            Image(systemName: "sun.max.fill")
-                .font(.system(size: size * 0.52, weight: .semibold))
-                .foregroundStyle(.white)
-        }
-    }
-
-    private var gsdIcon: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.16, green: 0.76, blue: 0.82), Color(red: 0.08, green: 0.52, blue: 0.84)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: size * 0.52, weight: .semibold))
-                .foregroundStyle(.white)
-        }
-    }
-
-    private var genericIcon: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.45, green: 0.36, blue: 0.96), Color(red: 0.30, green: 0.24, blue: 0.82)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            Image(systemName: "sparkles")
-                .font(.system(size: size * 0.50, weight: .semibold))
-                .foregroundStyle(.white)
         }
     }
 }
