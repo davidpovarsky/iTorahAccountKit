@@ -1,0 +1,16 @@
+# iTorahAccountKit · itorah/07-settings-2121 · c6cef58e6e · 24 tracked paths (synced 2026-12-21)
+
+.github/  (1)
+  .github/workflows/  (1)
+.gitignore
+AGENTS.md
+CLAUDE.md
+EVIDENCE_ARCHIVE.md
+Package.swift
+Sources/  (17)
+  Sources/iTorahAccountKit/  (7)
+    Sources/iTorahAccountKit/Resources/  (2)
+  Sources/iTorahAccountUI/  (10)
+    Sources/iTorahAccountUI/Resources/  (2)
+Tests/  (1)
+  Tests/iTorahAccountKitTests/  (1)
