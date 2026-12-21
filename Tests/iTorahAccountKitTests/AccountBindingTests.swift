@@ -240,8 +240,7 @@ final class ConnectionRefreshTests: XCTestCase {
         try await exerciseDelayedList(revoke: false)
     }
 
-    private func exerciseDelayedList(revoke: Bool) async throws {
-        defer { ConnectionProtocol.handler = nil }
+    private func makeStore() -> ITorahAccountStore {
         let vault = TestVault()
         vault.subject = "first"
         vault.rows = ["first", "second"].map {
@@ -253,7 +252,54 @@ final class ConnectionRefreshTests: XCTestCase {
             configuration: .init(baseURL: URL(string: "https://connections.invalid")!),
             session: URLSession(configuration: config)
         )
-        let store = ITorahAccountStore(client: client, vault: vault)
+        return ITorahAccountStore(client: client, vault: vault)
+    }
+
+    func testRevokeDuringResumeThenSwitchDoesNotRefreshNewAccount() async throws {
+        defer { ConnectionProtocol.handler = nil }
+        let store = makeStore()
+        let pending = expectation(description: "Revoke in flight")
+        var delayed: ConnectionProtocol?
+        var reads = 0
+        ConnectionProtocol.handler = { request in
+            switch request.request.url?.path {
+            case "/api/auth/connections/revoke":
+                XCTAssertEqual(request.request.value(forHTTPHeaderField: "Authorization"), "Bearer first")
+                XCTAssertNil(delayed)
+                delayed = request
+                pending.fulfill()
+            case "/api/auth/me":
+                request.reply(#"{"ok":true,"account":{"subject":"second","username":"same","display_name":"Same","kind":"customer"}}"#)
+            case "/api/auth/connections":
+                reads += 1
+                XCTAssertEqual(request.request.value(forHTTPHeaderField: "Authorization"), "Bearer second")
+                request.reply(#"{"connections":[{"id":"one","name":"Other","service":"test"}]}"#)
+            default:
+                XCTFail("Unexpected endpoint")
+                request.reply("{}", status: 404)
+            }
+        }
+        let revoke = Task { try await store.revokeAuthorizedClient("one") }
+        await fulfillment(of: [pending], timeout: 5)
+        store.reloadFromSharedKeychain()
+        let resumed = expectation(description: "Second request submitted")
+        let duplicate = Task {
+            resumed.fulfill()
+            try await store.revokeAuthorizedClient("one")
+        }
+        await fulfillment(of: [resumed], timeout: 5)
+        store.switchAccount(to: "second")
+        await store.refreshConnections()
+        try XCTUnwrap(delayed).reply(#"{"ok":true}"#)
+        try await revoke.value
+        try await duplicate.value
+        XCTAssertEqual(reads, 1)
+        XCTAssertEqual(store.authorizedClients.map(\.name), ["Other"])
+    }
+
+    private func exerciseDelayedList(revoke: Bool) async throws {
+        defer { ConnectionProtocol.handler = nil }
+        let store = makeStore()
         let granted = #"{"connections":[{"id":"one","name":"One","service":"test"}]}"#
         var subject = "first"
         var reads = 0
