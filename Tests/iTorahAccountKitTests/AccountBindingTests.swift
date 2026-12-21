@@ -210,3 +210,109 @@ final class AccountBindingTests: XCTestCase {
         XCTAssertEqual(vault.writes, 0)
     }
 }
+
+private final class ConnectionProtocol: URLProtocol {
+    @MainActor static var handler: ((ConnectionProtocol) -> Void)?
+    override class func canInit(with request: URLRequest) -> Bool {
+        request.url?.host == "connections.invalid"
+    }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        Task { @MainActor in Self.handler?(self) }
+    }
+    override func stopLoading() {}
+
+    func reply(_ json: String, status: Int = 200) {
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(json.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+@MainActor
+final class ConnectionRefreshTests: XCTestCase {
+    func testDelayedListAfterRevocation() async throws {
+        try await exerciseDelayedList(revoke: true)
+    }
+
+    func testDelayedListAfterAccountSwitch() async throws {
+        try await exerciseDelayedList(revoke: false)
+    }
+
+    private func exerciseDelayedList(revoke: Bool) async throws {
+        defer { ConnectionProtocol.handler = nil }
+        let vault = TestVault()
+        vault.subject = "first"
+        vault.rows = ["first", "second"].map {
+            .init(account: .init(subject: $0, username: "same", displayName: "Same"), sessionToken: $0)
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [ConnectionProtocol.self]
+        let client = ITorahAccountClient(
+            configuration: .init(baseURL: URL(string: "https://connections.invalid")!),
+            session: URLSession(configuration: config)
+        )
+        let store = ITorahAccountStore(client: client, vault: vault)
+        let granted = #"{"connections":[{"id":"one","name":"One","service":"test"}]}"#
+        var subject = "first"
+        var reads = 0
+        var revocations = 0
+        var linkedAgain = false
+        let pending = expectation(description: "Second list in flight")
+        var delayed: ConnectionProtocol?
+        ConnectionProtocol.handler = { request in
+            switch request.request.url?.path {
+            case "/api/auth/me":
+                request.reply(#"{"ok":true,"account":{"subject":"second","username":"same","display_name":"Same","kind":"customer"}}"#)
+            case "/api/auth/connections":
+                reads += 1
+                XCTAssertEqual(request.request.value(forHTTPHeaderField: "Authorization"), "Bearer \(subject)")
+                switch reads {
+                case 1: request.reply(granted)
+                case 2:
+                    delayed = request
+                    pending.fulfill()
+                default:
+                    if linkedAgain {
+                        request.reply(granted)
+                    } else {
+                        request.reply("{}", status: revocations > 0 ? 503 : 200)
+                    }
+                }
+            case "/api/auth/connections/revoke":
+                XCTAssertEqual(request.request.httpMethod, "POST")
+                revocations += 1
+                request.reply(#"{"ok":true}"#)
+            default:
+                XCTFail("Unexpected endpoint")
+                request.reply("{}", status: 404)
+            }
+        }
+        await store.refreshConnections()
+        XCTAssertEqual(store.authorizedClients.map(\.id), ["one"])
+        let refresh = Task { await store.refreshConnections() }
+        await fulfillment(of: [pending], timeout: 5)
+        if revoke {
+            async let first: Void = store.revokeAuthorizedClient("one")
+            async let second: Void = store.revokeAuthorizedClient("one")
+            _ = try await (first, second)
+            XCTAssertEqual(revocations, 1)
+        } else {
+            subject = "second"
+            store.switchAccount(to: subject)
+            XCTAssertEqual(store.activeAccount?.subject, subject)
+            await store.refreshConnections()
+        }
+        XCTAssertTrue(store.authorizedClients.isEmpty)
+        try XCTUnwrap(delayed).reply(granted)
+        await refresh.value
+        XCTAssertTrue(store.authorizedClients.isEmpty)
+        if revoke {
+            linkedAgain = true
+            await store.refreshConnections()
+            XCTAssertEqual(store.authorizedClients.map(\.id), ["one"])
+            XCTAssertEqual(revocations, 1)
+        }
+    }
+}

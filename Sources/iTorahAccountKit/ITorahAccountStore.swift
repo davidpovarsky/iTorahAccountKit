@@ -49,12 +49,15 @@ public final class ITorahAccountStore: ObservableObject {
 
     // A -> B -> A must invalidate old work even if the original token is still valid.
     private var selectionID = UUID()
+    private var revocations: [String: Task<Void, Error>] = [:]
+    private var connectionsRevision = UUID()
     private var profileRequestID = UUID()
     private var authenticationID = UUID()
     private var pendingOAuth: (redirect: URL, linkedSubject: String?)?
 
     private func invalidateRequests() {
         selectionID = UUID()
+        revocations.removeAll()
         profileRequestID = UUID()
         authenticationID = UUID()
         pendingOAuth = nil
@@ -494,8 +497,9 @@ public final class ITorahAccountStore: ObservableObject {
         }
         do {
             let selection = selectionID
+            let revision = connectionsRevision
             let res = try await client.fetchConnections(bearerToken: token)
-            guard selection == selectionID else { return }
+            guard selection == selectionID, revision == connectionsRevision else { return }
             authorizedClients = uniqueAccountRows(res.connections)
             if !res.endpoints.isEmpty {
                 mcpEndpoints = uniqueAccountRows(res.endpoints)
@@ -509,8 +513,24 @@ public final class ITorahAccountStore: ObservableObject {
         guard let token = activeSession?.sessionToken else {
             throw ITorahAuthError.unauthorized
         }
-        try await client.revokeConnection(clientID: clientID, bearerToken: token)
-        await refreshConnections()
+        if let pending = revocations[clientID] {
+            return try await pending.value
+        }
+        let selection = selectionID
+        let task = Task { [client] in
+            guard selection == selectionID else { throw ITorahAuthError.unauthorized }
+            defer {
+                if selection == selectionID { revocations[clientID] = nil }
+            }
+            try await client.revokeConnection(clientID: clientID, bearerToken: token)
+            guard selection == selectionID else { return }
+            // A pre-revoke list can arrive after the server confirms removal.
+            connectionsRevision = UUID()
+            authorizedClients.removeAll { $0.id == clientID }
+            await refreshConnections()
+        }
+        revocations[clientID] = task
+        try await task.value
     }
 
     public func connectCredentialsProvider(
