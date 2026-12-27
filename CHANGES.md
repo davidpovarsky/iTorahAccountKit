@@ -20,3 +20,7 @@ the existing account catalog and deduplicate renamed aliases while retaining the
 URL and the independent Lorvex Cloud route. The build may provide an ITorahMCPRegisteredHosts
 array for offline fallback only once those OAuth routes have been activated. Never advertise
 unregistered hosts, change consent or move the existing connection controls.
+
+## 2026-12-27 • Managed device credentials
+
+The native bridge previously sent a device label with an account session. ITorahEnrolledHost now signs enrollment and lease challenges with an installation-scoped Keychain key so the authority can verify possession. Preserve live account and scene checks, TLS origin, redirect refusal and existing account storage. No UI, signing or entitlement changes.
