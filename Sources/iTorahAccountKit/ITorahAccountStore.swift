@@ -431,6 +431,7 @@ public final class ITorahAccountStore: ObservableObject {
             providerRequestID = requestID
             let list = try await client.fetchProviders(bearerToken: activeSession?.sessionToken)
             guard selection == selectionID, requestID == providerRequestID else { return }
+            if activeSession != nil, try !selectionStillStored() { return }
             providers = uniqueAccountRows(list)
         } catch {
             // Keep previous providers list on transient offline errors.
@@ -455,6 +456,7 @@ public final class ITorahAccountStore: ObservableObject {
             bearerToken: linking ? activeSession?.sessionToken : nil
         )
         guard requestID == authenticationID, !Task.isCancelled else { throw ITorahAuthError.unauthorized }
+        if linking, try !selectionStillStored() { throw ITorahAuthError.unauthorized }
         pendingOAuth = (redirect, linking ? activeAccount?.subject : nil)
         return url
     }
@@ -480,7 +482,9 @@ public final class ITorahAccountStore: ObservableObject {
         if tokens.isEmpty, pending.linkedSubject != nil {
             // A link-only callback does not replace the original login.
             await refreshProviders()
-            return requestID == authenticationID ? activeSession : nil
+            // A failed provider refresh can leave the old selection cached.
+            guard requestID == authenticationID, (try? selectionStillStored()) == true else { return nil }
+            return activeSession
         }
         // Never persist a callback subject or copy a different account's device state.
         // Use the profile authenticated by this token, even when the callback names an alias.
@@ -528,7 +532,7 @@ public final class ITorahAccountStore: ObservableObject {
         }
         let selection = selectionID
         if let list = try? await client.fetchDevices(bearerToken: token) {
-            guard selection == selectionID else { return }
+            guard selection == selectionID, (try? selectionStillStored()) == true else { return }
             devices = uniqueAccountRows(list)
         }
     }
@@ -547,7 +551,7 @@ public final class ITorahAccountStore: ObservableObject {
             let selection = selectionID
             let revision = connectionsRevision
             let res = try await client.fetchConnections(bearerToken: token)
-            guard selection == selectionID, revision == connectionsRevision else { return }
+            guard selection == selectionID, revision == connectionsRevision, try selectionStillStored() else { return }
             authorizedClients = uniqueAccountRows(res.connections)
             if !res.endpoints.isEmpty {
                 mcpEndpoints = uniqueAccountRows(res.endpoints)

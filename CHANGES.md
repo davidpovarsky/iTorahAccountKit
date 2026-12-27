@@ -73,3 +73,10 @@ explicit logout for that token even if replaced. Preserve any newer login and se
 A late native Apple link could replace the login after disconnect. Identify Apple
 when starting authentication so disconnect invalidates its pending response.
 Keep unrelated providers independent and retain the linked-subject check.
+
+## 2026-12-27 · Account lists and provider links after a shared switch
+
+Another app could switch accounts while the old account's devices, connections
+or providers were loading, or sign out before a link started. Recheck the shared
+selection before publishing those results or confirming a link without a token,
+even after a failed refresh. Preserve signed-out discovery and revocation ordering.

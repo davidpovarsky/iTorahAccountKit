@@ -650,3 +650,64 @@ extension ConnectionRefreshTests {
         XCTAssertEqual(vault.writes, 0)
     }
 }
+
+extension ConnectionRefreshTests {
+    func testSharedSwitchDiscardsAccountListsAndLinkConfirmation() async throws {
+        defer { ConnectionProtocol.handler = nil }
+        for path in ["providers", "devices", "connections", "offline"] {
+            let vault = TestVault()
+            let store = makeStore(vault: vault)
+            ConnectionProtocol.handler = { request in
+                if request.request.url?.path == "/api/auth/providers/google/start" {
+                    request.reply(#"{"authorize_url":"https://example.invalid/start"}"#)
+                    return
+                }
+                if path == "offline" {
+                    vault.subject = "second"
+                    request.reply("{}", status: 503)
+                    return
+                }
+                XCTAssertEqual(request.request.url?.path, "/api/auth/" + path)
+                vault.subject = "second"
+                request.reply(#"""
+                {"providers":[{"id":"google","category":"test","title_en":"","title_he":"","subtitle_en":"",
+                "subtitle_he":"","icon":"","supports_login":true,"configured":true,"connected":true}],
+                "devices":[{"id":"one","name":"One","kind":"test","push_enabled":true,"tool_count":1}],
+                "connections":[{"id":"one","name":"One","service":"test"}]}
+                """#)
+            }
+            switch path {
+            case "providers", "offline":
+                _ = try await store.requestProviderAuthorizeURL(provider: "google")
+                let result = await store.completeExternalOAuthCallback(URL(string: "itorahsettings://oauth/callback")!)
+                XCTAssertNil(result)
+                XCTAssertTrue(store.providers.isEmpty)
+            case "devices":
+                await store.refreshDevices()
+                XCTAssertTrue(store.devices.isEmpty)
+            default:
+                await store.refreshConnections()
+                XCTAssertTrue(store.authorizedClients.isEmpty)
+            }
+            XCTAssertEqual(store.activeAccount?.subject, "second", path)
+            XCTAssertEqual(vault.writes, 0)
+        }
+    }
+
+    func testSharedLogoutDuringLinkStartDiscardsAuthorizationURL() async throws {
+        defer { ConnectionProtocol.handler = nil }
+        let vault = TestVault()
+        let store = makeStore(vault: vault)
+        ConnectionProtocol.handler = { request in
+            vault.rows = []
+            vault.subject = nil
+            request.reply(#"{"authorize_url":"https://example.invalid/start"}"#)
+        }
+        do {
+            _ = try await store.requestProviderAuthorizeURL(provider: "google")
+            XCTFail("A link must not start after shared logout")
+        } catch ITorahAuthError.unauthorized {}
+        XCTAssertNil(store.activeAccount)
+        XCTAssertEqual(vault.writes, 0)
+    }
+}
