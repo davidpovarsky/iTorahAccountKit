@@ -200,6 +200,37 @@ extension ITorahMCPEndpoint {
     }
 }
 
+extension ITorahMCPEndpoint {
+    /// The visible name of one of our apps, by its current or earlier key.
+    public static func productName(for key: String) -> String? {
+        nativeServices.first { $0.0 != "hanlin" && ($0.0 == key || $0.1 == key) }?.2
+    }
+}
+
+/// What the connection screen shows: everything together, each app, and the rest folded away.
+public struct ITorahMCPConnectionGroups: Equatable, Sendable {
+    public let together: ITorahMCPEndpoint?
+    public let apps: [ITorahMCPEndpoint]
+    public let more: [ITorahMCPEndpoint]
+
+    private static let appOrder = [["maayanot"], ["asufot", "vreader"], ["ktavim", "pinkha"], ["tachlit"], ["machberet", "notebook"]]
+    private static let moreOrder = ["smcp", "conduit", "push", "transit"]
+
+    public init(_ endpoints: [ITorahMCPEndpoint]) {
+        together = endpoints.first { $0.slug == "mcp" || $0.slug == "hanlin" }
+        var apps = Self.appOrder.compactMap { keys in endpoints.first { keys.contains($0.slug) } }
+        // Tachlit's older cloud address stands for it until the app's own one is active.
+        if !apps.contains(where: { $0.slug == "tachlit" }), let cloud = endpoints.first(where: { $0.slug == "lorvex" }) {
+            apps.append(cloud)
+        }
+        self.apps = apps
+        let shown = Set((apps + [together].compactMap { $0 }).map(\.slug))
+        let rest = endpoints.filter { !shown.contains($0.slug) }
+        more = Self.moreOrder.compactMap { slug in rest.first { $0.slug == slug } }
+            + rest.filter { !Self.moreOrder.contains($0.slug) }
+    }
+}
+
 public struct ITorahAuthorizedClient: Codable, Equatable, Hashable, Identifiable, Sendable {
     public let id: String
     public let name: String

@@ -64,3 +64,32 @@ extension ITorahAccountKitTests {
         XCTAssertTrue(rows.contains { $0.title == "כתבים" })
     }
 }
+
+extension ITorahAccountKitTests {
+    private func endpoint(_ slug: String) -> ITorahMCPEndpoint {
+        ITorahMCPEndpoint(id: slug, slug: slug, url: "https://mcp.itorah.pp.ua/" + slug, title: slug, description: "", primary: false)
+    }
+
+    func testConnectionScreenShowsAppsFirstAndLosesNothing() {
+        // Before activation: only Tachlit's cloud address stands for an app, and there is no combined row.
+        let before = ["gsd", "transit", "lorvex", "smcp"].map(endpoint)
+        let early = ITorahMCPConnectionGroups(before)
+        XCTAssertNil(early.together)
+        XCTAssertEqual(early.apps.map(\.slug), ["lorvex"])
+        XCTAssertEqual(early.more.map(\.slug), ["smcp", "transit", "gsd"])
+
+        // After it, with old and new keys mixed: every address still appears exactly once.
+        let after = ["notebook", "lorvex", "pinkha", "mcp", "tachlit", "push", "asufot", "maayanot"].map(endpoint)
+        let full = ITorahMCPConnectionGroups(after)
+        XCTAssertEqual(full.together?.slug, "mcp")
+        XCTAssertEqual(full.apps.map(\.slug), ["maayanot", "asufot", "pinkha", "tachlit", "notebook"])
+        XCTAssertEqual(full.more.map(\.slug), ["push", "lorvex"])
+    }
+
+    func testConnectedAgentNamesTheAppByAnyOfItsKeys() {
+        XCTAssertEqual(ITorahMCPEndpoint.productName(for: "vreader"), "אסופות")
+        XCTAssertEqual(ITorahMCPEndpoint.productName(for: "asufot"), "אסופות")
+        XCTAssertNil(ITorahMCPEndpoint.productName(for: "hanlin"))
+        XCTAssertNil(ITorahMCPEndpoint.productName(for: "transit"))
+    }
+}
