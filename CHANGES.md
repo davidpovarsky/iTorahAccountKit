@@ -24,3 +24,5 @@ unregistered hosts, change consent or move the existing connection controls.
 ## 2026-12-27 • Managed device credentials
 
 The native bridge previously sent a device label with an account session. ITorahEnrolledHost now signs enrollment and lease challenges with an installation-scoped Keychain key so the authority can verify possession. Preserve live account and scene checks, TLS origin, redirect refusal and existing account storage. No UI, signing or entitlement changes.
+
+The authority binds enrollment to a signed-in session. A profile key alone could outlive logout and then fail enrollment on a new login. Scope the Keychain lookup to that login and refuse session drift before the first lease too. Reopening a revoked host without a fresh login must keep the revoked identity.

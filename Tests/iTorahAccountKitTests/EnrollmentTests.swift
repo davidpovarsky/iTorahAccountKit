@@ -17,3 +17,10 @@ final class EnrollmentTests: XCTestCase {
         XCTAssertEqual(EnrollmentProof.digest(key.publicKey.rawRepresentation).count, 64)
     }
 }
+
+extension EnrollmentTests {
+    @MainActor func testEmptySessionCannotCreateKey() {
+        XCTAssertThrowsError(try ITorahEnrolledHost(service: "pinkha", appID: Bundle.main.bundleIdentifier ?? "",
+                                                   profile: "test", sessionToken: { "" }))
+    }
+}

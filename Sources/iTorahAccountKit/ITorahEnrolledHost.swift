@@ -67,6 +67,7 @@ enum EnrollmentProof {
     private let service: String
     private let appID: String
     private let key: Curve25519.Signing.PrivateKey
+    private let originalSession: String
     private let sessionToken: @MainActor () throws -> String
     private var binding: (namespace: [String: String], scene: UUID, generation: UUID)?
     private var epoch = UUID()
@@ -74,7 +75,12 @@ enum EnrollmentProof {
 
     public init(service: String, appID: String, profile: String,
                 sessionToken: @escaping @MainActor () throws -> String) throws {
-        let key = try EnrollmentProof.key(app: appID, profile: profile)
+        let session = try sessionToken()
+        guard !session.isEmpty, !profile.isEmpty else { throw EnrollmentError.unavailable }
+        self.originalSession = session
+        // An explicit new login gets a new key. Reopening a revoked scene in the same login never does.
+        let scope = profile + "/" + EnrollmentProof.digest(Data(session.utf8))
+        let key = try EnrollmentProof.key(app: appID, profile: scope)
         self.key = key
         self.deviceID = EnrollmentProof.digest(key.publicKey.rawRepresentation)
         self.service = service
@@ -98,6 +104,7 @@ enum EnrollmentProof {
             throw EnrollmentError.unavailable
         }
         let session = try sessionToken()
+        guard session == originalSession else { throw EnrollmentError.unavailable }
         if let lease {
             guard lease.session == session else { throw EnrollmentError.unavailable }
             if lease.until > Date() { return lease.token }
@@ -133,8 +140,10 @@ enum EnrollmentProof {
 
     private func signed(_ path: String, _ row: [String: Any], _ session: String, _ expected: UUID) async throws -> Data {
         let reply = try await post("enrollments/challenge", [:], session, expected)
-        let challenge = try JSONDecoder().decode([String: String].self, from: reply)
-        guard let nonce = challenge["nonce"], !nonce.isEmpty else { throw EnrollmentError.unavailable }
+        struct Challenge: Decodable { let nonce: String }
+        let challenge = try JSONDecoder().decode(Challenge.self, from: reply)
+        let nonce = challenge.nonce
+        guard !nonce.isEmpty else { throw EnrollmentError.unavailable }
         var body = row
         body["nonce"] = nonce
         body["public_key"] = EnrollmentProof.base64(key.publicKey.rawRepresentation)
