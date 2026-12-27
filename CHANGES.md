@@ -1,0 +1,22 @@
+# Changes
+
+## 2026-12-27 · A shorter "Connect agents" screen
+
+The screen listed four device services first, with technical names and full addresses, and the apps
+were folded away as extra servers. The owner asked to remove the technical details and spare screens.
+It now shows one row for all apps (once its address is active), a row per app and the connected
+agents. Shortcuts, location, notifications, transport and the rest are folded under "more". Rows show
+a name, a symbol of its own and a copy button; the address is copied, not displayed.
+Do not break: every address the account returns appears exactly once, and none is invented. Agent
+names use the app's visible name for old and new keys. Covered by
+`testConnectionScreenShowsAppsFirstAndLosesNothing`.
+This branch also joins the newest account screens (fix/07-connection-revoke-4460) with the native
+product names, so neither is lost.
+
+## 2026-12-27 · Native MCP discovery
+
+The hub lacked the new product names and any fallback for an activated deployment. Normalize
+the existing account catalog and deduplicate renamed aliases while retaining the server's actual
+URL and the independent Lorvex Cloud route. The build may provide an ITorahMCPRegisteredHosts
+array for offline fallback only once those OAuth routes have been activated. Never advertise
+unregistered hosts, change consent or move the existing connection controls.

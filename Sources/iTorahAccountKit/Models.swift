@@ -170,6 +170,67 @@ public struct ITorahMCPEndpoint: Codable, Equatable, Hashable, Identifiable, Sen
     }
 }
 
+extension ITorahMCPEndpoint {
+    private static let nativeServices = [
+        ("hanlin", "mcp", "נבון"), ("maayanot", "maayanot", "מעיינות"),
+        ("vreader", "asufot", "אסופות"), ("pinkha", "ktavim", "כתבים"),
+        ("tachlit", "tachlit", "תכלית"), ("notebook", "machberet", "מחברת")
+    ]
+
+    /// Offline fallback is opt-in to the release's registered hosts. Never assume
+    /// the presence of an app proves the deployment has enabled its OAuth issuer.
+    public static func nativeFallback(registered: Set<String>) -> [Self] {
+        nativeServices.compactMap { key, slug, title in
+            guard registered.contains(key) || registered.contains(slug) else { return nil }
+            return Self(id: key, slug: slug, url: "https://mcp.itorah.pp.ua/" + slug,
+                        title: title, description: "", primary: true)
+        }
+    }
+
+    static func accountCatalog(_ rows: [Self]) -> [Self] {
+        var seen = Set<String>()
+        return rows.compactMap { item in
+            guard let (key, _, title) = nativeServices.first(where: {
+                $0.0 == item.slug || $0.1 == item.slug
+            }) else { return item }
+            guard seen.insert(key).inserted else { return nil }
+            return Self(id: item.id, slug: item.slug, url: item.url, title: title,
+                        description: item.description, primary: item.primary)
+        }
+    }
+}
+
+extension ITorahMCPEndpoint {
+    /// The visible name of one of our apps, by its current or earlier key.
+    public static func productName(for key: String) -> String? {
+        nativeServices.first { $0.0 != "hanlin" && ($0.0 == key || $0.1 == key) }?.2
+    }
+}
+
+/// What the connection screen shows: everything together, each app, and the rest folded away.
+public struct ITorahMCPConnectionGroups: Equatable, Sendable {
+    public let together: ITorahMCPEndpoint?
+    public let apps: [ITorahMCPEndpoint]
+    public let more: [ITorahMCPEndpoint]
+
+    private static let appOrder = [["maayanot"], ["asufot", "vreader"], ["ktavim", "pinkha"], ["tachlit"], ["machberet", "notebook"]]
+    private static let moreOrder = ["smcp", "conduit", "push", "transit"]
+
+    public init(_ endpoints: [ITorahMCPEndpoint]) {
+        together = endpoints.first { $0.slug == "mcp" || $0.slug == "hanlin" }
+        var apps = Self.appOrder.compactMap { keys in endpoints.first { keys.contains($0.slug) } }
+        // Tachlit's older cloud address stands for it until the app's own one is active.
+        if !apps.contains(where: { $0.slug == "tachlit" }), let cloud = endpoints.first(where: { $0.slug == "lorvex" }) {
+            apps.append(cloud)
+        }
+        self.apps = apps
+        let shown = Set((apps + [together].compactMap { $0 }).map(\.slug))
+        let rest = endpoints.filter { !shown.contains($0.slug) }
+        more = Self.moreOrder.compactMap { slug in rest.first { $0.slug == slug } }
+            + rest.filter { !Self.moreOrder.contains($0.slug) }
+    }
+}
+
 public struct ITorahAuthorizedClient: Codable, Equatable, Hashable, Identifiable, Sendable {
     public let id: String
     public let name: String

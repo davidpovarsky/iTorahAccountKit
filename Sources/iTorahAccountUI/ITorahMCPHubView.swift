@@ -70,8 +70,8 @@ private func smcpRegisteredSubject(for store: ITorahAccountStore) -> String? {
 }
 
 /// Native Apple-Settings-style AI Agents & MCP Connection screen:
-/// - 1-tap copy MCP server URLs (`https://mcp.itorah.pp.ua/<slug>`).
-/// - Tapping "Shortcuts MCP" opens the embedded SMCP detail screen with unified shortcut install & real AppIntent-verified status.
+/// - One row for everything together, then one per app, each with a copy button. The address itself is not shown.
+/// - Device services, with the embedded SMCP screen, are folded under "more".
 /// - Live list of authorized AI agents/apps with 1-tap revoke.
 @MainActor
 public struct ITorahMCPHubView: View {
@@ -97,22 +97,15 @@ public struct ITorahMCPHubView: View {
         ITorahMCPEndpoint(id: "lumen", slug: "lumen", url: "https://mcp.itorah.pp.ua/lumen", title: "Lumen", description: "", primary: false),
         ITorahMCPEndpoint(id: "gsd", slug: "gsd", url: "https://mcp.itorah.pp.ua/gsd", title: "GSD", description: "", primary: false),
         ITorahMCPEndpoint(id: "lorvex", slug: "lorvex", url: "https://mcp.itorah.pp.ua/lorvex", title: "Lorvex", description: "", primary: false),
-    ]
+    ] + ITorahMCPEndpoint.nativeFallback(
+        registered: Set(Bundle.main.object(forInfoDictionaryKey: "ITorahMCPRegisteredHosts") as? [String] ?? [])
+    )
 
     private var endpoints: [ITorahMCPEndpoint] {
         store.mcpEndpoints.isEmpty ? Self.fallbackEndpoints : store.mcpEndpoints
     }
 
-    private var primaryEndpoints: [ITorahMCPEndpoint] {
-        let preferred = ["smcp", "conduit", "push", "transit"]
-        let list = endpoints.filter { preferred.contains($0.slug) }
-        return list.sorted { (preferred.firstIndex(of: $0.slug) ?? 99) < (preferred.firstIndex(of: $1.slug) ?? 99) }
-    }
-
-    private var secondaryEndpoints: [ITorahMCPEndpoint] {
-        let preferred = Set(["smcp", "conduit", "push", "transit"])
-        return endpoints.filter { !preferred.contains($0.slug) }
-    }
+    private var groups: ITorahMCPConnectionGroups { ITorahMCPConnectionGroups(endpoints) }
 
     public var body: some View {
         List {
@@ -124,32 +117,25 @@ public struct ITorahMCPHubView: View {
                 }
             }
 
-            Section {
-                ForEach(primaryEndpoints) { ep in
-                    if ep.slug == "smcp" {
-                        NavigationLink {
-                            ITorahSMCPDetailView(store: store, endpoint: ep)
-                        } label: {
-                            smcpEndpointRow(ep)
-                        }
-                        .accessibilityIdentifier("itorah.mcp.smcpRow")
-                    } else {
-                        endpointRow(ep)
-                    }
+            let groups = self.groups
+            if let together = groups.together {
+                Section {
+                    endpointRow(together)
+                } footer: {
+                    Text("itorah.mcp.howTo", bundle: .module)
                 }
-            } header: {
-                Text("itorah.mcp.section.primary", bundle: .module)
             }
 
-            if !secondaryEndpoints.isEmpty {
+            if !groups.apps.isEmpty {
                 Section {
-                    DisclosureGroup(isExpanded: $showMoreServers) {
-                        ForEach(secondaryEndpoints) { ep in
-                            endpointRow(ep)
-                        }
-                    } label: {
-                        Text("itorah.mcp.section.moreServers", bundle: .module)
-                            .font(.body)
+                    ForEach(groups.apps) { endpointRow($0) }
+                } header: {
+                    if groups.together != nil {
+                        Text("itorah.mcp.section.oneApp", bundle: .module)
+                    }
+                } footer: {
+                    if groups.together == nil {
+                        Text("itorah.mcp.howTo", bundle: .module)
                     }
                 }
             }
@@ -170,6 +156,28 @@ public struct ITorahMCPHubView: View {
                 }
             } header: {
                 Text("itorah.mcp.section.agents", bundle: .module)
+            }
+
+            if !groups.more.isEmpty {
+                Section {
+                    DisclosureGroup(isExpanded: $showMoreServers) {
+                        ForEach(groups.more) { ep in
+                            if ep.slug == "smcp" {
+                                NavigationLink {
+                                    ITorahSMCPDetailView(store: store, endpoint: ep)
+                                } label: {
+                                    smcpEndpointRow(ep)
+                                }
+                                .accessibilityIdentifier("itorah.mcp.smcpRow")
+                            } else {
+                                endpointRow(ep)
+                            }
+                        }
+                    } label: {
+                        Text("itorah.mcp.section.more", bundle: .module)
+                            .font(.body)
+                    }
+                }
             }
         }
         .navigationTitle(Text("itorah.mcp.title", bundle: .module))
@@ -213,14 +221,8 @@ public struct ITorahMCPHubView: View {
             ITorahShortcutsAppIcon(size: 34)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(localizedName(for: ep), bundle: .module)
+                serviceName(ep.slug, title: ep.title)
                     .font(.body.weight(.medium))
-                Text(ep.url)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .environment(\.layoutDirection, .leftToRight)
             }
 
             Spacer(minLength: 8)
@@ -246,14 +248,8 @@ public struct ITorahMCPHubView: View {
             ITorahMCPServiceIcon(ep.slug, size: 34)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(localizedName(for: ep), bundle: .module)
+                serviceName(ep.slug, title: ep.title)
                     .font(.body.weight(.medium))
-                Text(ep.url)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .environment(\.layoutDirection, .leftToRight)
             }
 
             Spacer(minLength: 8)
@@ -306,7 +302,7 @@ public struct ITorahMCPHubView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(client.name)
                     .font(.body.weight(.semibold))
-                Text(client.service.uppercased())
+                serviceName(client.service)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -329,17 +325,17 @@ public struct ITorahMCPHubView: View {
         .padding(.vertical, 3)
     }
 
-    private func localizedName(for ep: ITorahMCPEndpoint) -> LocalizedStringKey {
-        switch ep.slug {
-        case "smcp": return "itorah.mcp.srv.smcp"
-        case "conduit": return "itorah.mcp.srv.conduit"
-        case "push": return "itorah.mcp.srv.push"
-        case "transit": return "itorah.mcp.srv.transit"
-        case "lykta": return "itorah.mcp.srv.lykta"
-        case "lumen": return "itorah.mcp.srv.lumen"
-        case "gsd": return "itorah.mcp.srv.gsd"
-        case "lorvex": return "itorah.mcp.srv.lorvex"
-        default: return LocalizedStringKey(ep.title)
+    /// Product names come from the account as they are. Only the shared services have a translation.
+    private func serviceName(_ slug: String, title: String? = nil) -> Text {
+        if let product = ITorahMCPEndpoint.productName(for: slug) { return Text(verbatim: product) }
+        switch slug {
+        case "hanlin", "mcp": return Text("itorah.mcp.srv.all", bundle: .module)
+        case "lorvex": return Text("itorah.mcp.srv.lorvex", bundle: .module)
+        case "smcp": return Text("itorah.mcp.srv.smcp", bundle: .module)
+        case "conduit": return Text("itorah.mcp.srv.conduit", bundle: .module)
+        case "push": return Text("itorah.mcp.srv.push", bundle: .module)
+        case "transit": return Text("itorah.mcp.srv.transit", bundle: .module)
+        default: return Text(verbatim: title ?? slug.capitalized)
         }
     }
 
