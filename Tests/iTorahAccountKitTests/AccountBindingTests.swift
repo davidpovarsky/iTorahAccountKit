@@ -582,3 +582,41 @@ extension ConnectionRefreshTests {
         }
     }
 }
+
+extension ConnectionRefreshTests {
+    func testLogoutFollowsOriginalTokenAcrossSharedProfileChanges() async {
+        defer { ConnectionProtocol.handler = nil }
+        var logouts = 0
+        ConnectionProtocol.handler = { request in
+            XCTAssertEqual(request.request.url?.path, "/api/auth/logout")
+            XCTAssertEqual(request.request.value(forHTTPHeaderField: "Authorization"), "Bearer first")
+            logouts += 1
+            request.reply("{}")
+        }
+        for corrected in [true, false] {
+            let vault = TestVault()
+            let store = makeStore(vault: vault)
+            let subject = corrected ? "verified" : "first"
+            vault.subject = subject
+            vault.rows[0] = .init(account: .init(subject: subject, username: "same", displayName: "Same"),
+                                  sessionToken: corrected ? "first" : "replacement")
+            await store.signOut()
+            XCTAssertEqual(store.activeSession?.sessionToken, corrected ? "second" : "replacement")
+            XCTAssertEqual(vault.rows.map(\.sessionToken), corrected ? ["second"] : ["replacement", "second"])
+        }
+        XCTAssertEqual(logouts, 2)
+    }
+
+    func testUnauthorizedProfileRemovesOnlyRevokedTokenAfterSharedSwitch() async {
+        defer { ConnectionProtocol.handler = nil }
+        let vault = TestVault()
+        let store = makeStore(vault: vault)
+        ConnectionProtocol.handler = { request in
+            vault.subject = "second"
+            request.reply("{}", status: 401)
+        }
+        await store.refreshActiveProfile()
+        XCTAssertEqual(store.activeAccount?.subject, "second")
+        XCTAssertEqual(vault.rows.map(\.id), ["second"])
+    }
+}

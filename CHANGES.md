@@ -61,3 +61,9 @@ Raw diagnostics could expose request credentials through public errors and
 localized descriptions. Fall back to existing generic details for exact echoes
 of bearer tokens, passwords, identity tokens, push keys or API tokens. Preserve
 normal error codes and localized templates.
+
+## 2026-12-27 · Logout after a shared account change
+
+A corrected legacy subject could prevent logout, and a shared switch could leave a
+401-rejected login saved. Remove by the original token after reloading and send
+explicit logout for that token even if replaced. Preserve any newer login and selection.

@@ -339,8 +339,7 @@ public final class ITorahAccountStore: ObservableObject {
         } catch ITorahAuthError.unauthorized, ITorahAuthError.invalidCredentials {
             guard requestID == profileRequestID, !Task.isCancelled else { return }
             let readable = readSharedSessions()
-            guard requestID == profileRequestID else { return }
-            removeSessionLocally(subject: current.account.subject, readable: readable)
+            removeSessionLocally(token: current.sessionToken, readable: readable)
         } catch {
             // Keep cached session on transient offline errors.
         }
@@ -381,8 +380,7 @@ public final class ITorahAccountStore: ObservableObject {
         guard let targetSubject,
               let token = savedSessions.first(where: { $0.account.subject == targetSubject })?.sessionToken else { return }
         let readable = readSharedSessions()
-        guard savedSessions.contains(where: { $0.account.subject == targetSubject && $0.sessionToken == token }) else { return }
-        removeSessionLocally(subject: targetSubject, readable: readable)
+        removeSessionLocally(token: token, readable: readable)
         await client.logout(token: token)
     }
 
@@ -628,12 +626,12 @@ public final class ITorahAccountStore: ObservableObject {
         activeSession = session
     }
 
-    private func removeSessionLocally(subject: String, readable: Bool) {
-        // Even when storage is locked, hide this login and retry removal on the next successful read.
-        guard let token = savedSessions.first(where: { $0.account.subject == subject })?.sessionToken else { return }
+    private func removeSessionLocally(token: String, readable: Bool) {
+        // Another app may have corrected the subject or replaced the login during a request.
+        guard savedSessions.contains(where: { $0.sessionToken == token }) else { return }
         pendingRemovals.insert(token)
-        savedSessions.removeAll { $0.account.subject == subject }
-        if activeSession?.account.subject == subject {
+        savedSessions.removeAll { $0.sessionToken == token }
+        if activeSession?.sessionToken == token {
             activeSession = savedSessions.first
         }
         if readable { try? persist(activeSession?.account.subject, savedSessions) }
