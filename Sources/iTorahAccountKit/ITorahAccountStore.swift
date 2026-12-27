@@ -70,7 +70,7 @@ public final class ITorahAccountStore: ObservableObject {
     }
 
     private func accept(_ session: ITorahAccountSession, requestID: UUID, linkedSubject: String? = nil) throws {
-        guard requestID == authenticationID, !Task.isCancelled,
+        guard requestID == authenticationID, !Task.isCancelled, selectionStillStored(),
               linkedSubject == nil || linkedSubject == session.account.subject else {
             throw ITorahAuthError.unauthorized
         }
@@ -194,6 +194,13 @@ public final class ITorahAccountStore: ObservableObject {
         }
     }
 
+    // Another app may have switched accounts or replaced the token during a network hop.
+    private func selectionStillStored() -> Bool {
+        let selection = selectionID
+        reloadFromSharedKeychain()
+        return selection == selectionID
+    }
+
     public func reloadFromSharedKeychain() {
         let loaded = vault.load()
         let valid = loaded.sessions.filter { !$0.sessionToken.isEmpty && !$0.account.subject.isEmpty }
@@ -282,7 +289,7 @@ public final class ITorahAccountStore: ObservableObject {
         profileRequestID = requestID
         do {
             let profile = try await client.fetchProfile(token: current.sessionToken)
-            guard requestID == profileRequestID, !Task.isCancelled else { return }
+            guard requestID == profileRequestID, !Task.isCancelled, selectionStillStored() else { return }
             guard var updated = activeSession else { return }
             if let account = profile.account {
                 let sameAccount = account.subject == current.account.subject
@@ -298,7 +305,7 @@ public final class ITorahAccountStore: ObservableObject {
             deviceCount = profile.deviceCount ?? deviceCount
             toolCount = profile.toolCount ?? toolCount
         } catch ITorahAuthError.unauthorized, ITorahAuthError.invalidCredentials {
-            guard requestID == profileRequestID, !Task.isCancelled else { return }
+            guard requestID == profileRequestID, !Task.isCancelled, selectionStillStored() else { return }
             removeSessionLocally(subject: current.account.subject)
         } catch {
             // Keep cached session on transient offline errors.
@@ -313,7 +320,7 @@ public final class ITorahAccountStore: ObservableObject {
         do {
             let selection = selectionID
             let res = try await client.linkPush(token: current.sessionToken, pushKey: pushKey, deviceName: currentDeviceName())
-            guard selection == selectionID, var updated = activeSession else { return }
+            guard selection == selectionID, selectionStillStored(), var updated = activeSession else { return }
             updated.pushLinked = res.pushLinked ?? true
             if let dev = res.deviceID { updated.deviceID = dev }
             updated.updatedAt = Date()
@@ -324,7 +331,9 @@ public final class ITorahAccountStore: ObservableObject {
     }
 
     public func switchAccount(to subject: String) {
-        guard let match = savedSessions.first(where: { $0.account.subject == subject }) else { return }
+        guard let token = savedSessions.first(where: { $0.account.subject == subject })?.sessionToken else { return }
+        reloadFromSharedKeychain()
+        guard let match = savedSessions.first(where: { $0.account.subject == subject && $0.sessionToken == token }) else { return }
         activeSession = match
         vault.save(activeSubject: match.account.subject, sessions: savedSessions)
         let selection = selectionID
@@ -336,13 +345,12 @@ public final class ITorahAccountStore: ObservableObject {
 
     public func signOut(subject: String? = nil) async {
         let targetSubject = subject ?? activeSession?.account.subject
-        guard let targetSubject else { return }
-        if targetSubject == activeAccount?.subject { invalidateRequests() }
-        if let token = savedSessions.first(where: { $0.account.subject == targetSubject })?.sessionToken {
-            await client.logout(token: token)
-            guard savedSessions.contains(where: { $0.account.subject == targetSubject && $0.sessionToken == token }) else { return }
-        }
+        guard let targetSubject,
+              let token = savedSessions.first(where: { $0.account.subject == targetSubject })?.sessionToken else { return }
+        reloadFromSharedKeychain()
+        guard savedSessions.contains(where: { $0.account.subject == targetSubject && $0.sessionToken == token }) else { return }
         removeSessionLocally(subject: targetSubject)
+        await client.logout(token: token)
     }
 
 
@@ -459,15 +467,15 @@ public final class ITorahAccountStore: ObservableObject {
         guard let current = activeSession else { throw ITorahAuthError.unauthorized }
         let selection = selectionID
         let updatedAccount = try await client.updateDisplayName(name, bearerToken: current.sessionToken)
-        guard selection == selectionID, updatedAccount.subject == current.account.subject else {
+        guard selection == selectionID, selectionStillStored(), updatedAccount.subject == current.account.subject else {
             throw ITorahAuthError.unauthorized
         }
         profileRequestID = UUID()
         let updated = ITorahAccountSession(
             account: updatedAccount,
             sessionToken: current.sessionToken,
-            pushLinked: current.pushLinked,
-            deviceID: current.deviceID,
+            pushLinked: activeSession?.pushLinked ?? false,
+            deviceID: activeSession?.deviceID,
             updatedAt: Date()
         )
         upsertSession(updated)

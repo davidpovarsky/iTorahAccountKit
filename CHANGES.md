@@ -31,3 +31,11 @@ The authority binds enrollment to a signed-in session. A profile key alone could
 
 A 503, 408 or 429 carrying an authentication error could delete a saved login.
 Give transient HTTP status precedence over the body. Preserve logout on a real 401.
+
+## 2026-12-27 · Stale shared sessions
+
+A cached store could restore a signed-out account, drop another app's added row or
+delete a newer login. Re-read the snapshot before mutations and check selection
+or target token. Remove the exact login locally before awaiting remote logout.
+Keep unrelated rows and the legacy verified-subject correction. Separate processes
+can still race between a Keychain read and write.

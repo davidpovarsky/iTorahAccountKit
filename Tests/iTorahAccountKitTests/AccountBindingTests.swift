@@ -376,3 +376,52 @@ extension ConnectionRefreshTests {
         }
     }
 }
+
+extension AccountBindingTests {
+    func testAnotherAppsLogoutSurvivesStaleProfileAndSwitch() async {
+        let vault = TestVault()
+        vault.rows = [row("A", "a"), row("B", "b")]
+        let first = store(vault)
+        let other = store(vault)
+        await first.signOut()
+        await other.refreshActiveProfile()
+        other.switchAccount(to: "A")
+        XCTAssertEqual(other.activeAccount?.subject, "B")
+        XCTAssertEqual(store(vault).savedSessions.map(\.id), ["B"])
+    }
+
+    func testOlderStoreCannotRemoveReplacementLoginOrLoseAnotherAccount() async throws {
+        let vault = TestVault()
+        vault.rows = [row("A", "old")]
+        let stale = store(vault)
+        _ = try await store(vault).signIn(username: "same", password: "fixture-password")
+        await stale.signOut()
+        XCTAssertEqual(store(vault).activeSession?.sessionToken, "a")
+
+        vault.rows = [row("A", "a")]
+        let other = store(vault)
+        vault.rows.append(row("B", "b"))
+        await other.refreshActiveProfile()
+        XCTAssertEqual(store(vault).savedSessions.map(\.id), ["A", "B"])
+    }
+}
+
+extension ConnectionRefreshTests {
+    func testLogoutClearsLocalSessionBeforeNetworkReply() async throws {
+        defer { ConnectionProtocol.handler = nil }
+        let store = makeStore()
+        let pending = expectation(description: "Remote logout pending")
+        var delayed: ConnectionProtocol?
+        ConnectionProtocol.handler = { request in
+            delayed = request
+            pending.fulfill()
+        }
+        let logout = Task { await store.signOut() }
+        await fulfillment(of: [pending], timeout: 5)
+        XCTAssertEqual(store.activeAccount?.subject, "second")
+        store.reloadFromSharedKeychain()
+        XCTAssertEqual(store.activeAccount?.subject, "second")
+        try XCTUnwrap(delayed).reply("{}", status: 503)
+        await logout.value
+    }
+}
