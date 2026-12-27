@@ -66,6 +66,15 @@ public final class ITorahAccountClient: @unchecked Sendable {
         _ = try? await send(path: "/api/auth/logout", method: "POST", body: [:], bearerToken: token)
     }
 
+    // Transport and server diagnostics can echo credentials. Strip them before constructing a public error.
+    private func safeDetail(_ detail: String?, body: [String: String]?, bearerToken: String?) -> String? {
+        guard let detail else { return nil }
+        let secrets = [bearerToken, body?["password"], body?["identity_token"], body?["push_key"],
+                       body?["app_password"], body?["api_token"]]
+        guard !secrets.compactMap({ $0 }).contains(where: { !$0.isEmpty && detail.contains($0) }) else { return nil }
+        return detail
+    }
+
     private func send(
         path: String,
         method: String,
@@ -93,14 +102,16 @@ public final class ITorahAccountClient: @unchecked Sendable {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
-            throw ITorahAuthError.network(error.localizedDescription)
+            let detail = safeDetail(error.localizedDescription, body: body, bearerToken: bearerToken)
+            throw ITorahAuthError.network(detail ?? URLError(.unknown).localizedDescription)
         }
         guard let http = response as? HTTPURLResponse else {
             throw ITorahAuthError.network("No HTTP response")
         }
         let decoded = try? JSONDecoder().decode(AuthAPIResponse.self, from: data)
         guard (200..<300).contains(http.statusCode) else {
-            throw ITorahAuthError.fromServer(status: http.statusCode, code: decoded?.error ?? "http_\(http.statusCode)")
+            let code = safeDetail(decoded?.error, body: body, bearerToken: bearerToken)
+            throw ITorahAuthError.fromServer(status: http.statusCode, code: code ?? "http_\(http.statusCode)")
         }
         guard let decoded, decoded.ok != false,
               decoded.account?.subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != true else {
@@ -174,7 +185,8 @@ public final class ITorahAccountClient: @unchecked Sendable {
         let data = try await sendRaw(path: "/api/auth/providers/\(provider)/start", method: "POST", body: body, bearerToken: bearerToken)
         let decoded = try JSONDecoder().decode(ProviderStartResponse.self, from: data)
         guard let raw = decoded.authorizeURL, let url = URL(string: raw) else {
-            throw ITorahAuthError.server(503, decoded.error ?? "provider_not_configured")
+            let code = safeDetail(decoded.error, body: body, bearerToken: bearerToken)
+            throw ITorahAuthError.server(503, code ?? "provider_not_configured")
         }
         return url
     }
@@ -258,14 +270,16 @@ public final class ITorahAccountClient: @unchecked Sendable {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
-            throw ITorahAuthError.network(error.localizedDescription)
+            let detail = safeDetail(error.localizedDescription, body: body, bearerToken: bearerToken)
+            throw ITorahAuthError.network(detail ?? URLError(.unknown).localizedDescription)
         }
         guard let http = response as? HTTPURLResponse else {
             throw ITorahAuthError.network("No HTTP response")
         }
         guard (200..<300).contains(http.statusCode) else {
             let errObj = try? JSONDecoder().decode(AuthAPIResponse.self, from: data)
-            throw ITorahAuthError.fromServer(status: http.statusCode, code: errObj?.error ?? "http_\(http.statusCode)")
+            let code = safeDetail(errObj?.error, body: body, bearerToken: bearerToken)
+            throw ITorahAuthError.fromServer(status: http.statusCode, code: code ?? "http_\(http.statusCode)")
         }
         return data
     }

@@ -549,3 +549,36 @@ extension ConnectionRefreshTests {
         XCTAssertTrue(store.providers.isEmpty)
     }
 }
+
+extension ConnectionRefreshTests {
+    func testRequestSecretsAreNotReflectedInErrors() async {
+        defer { ConnectionProtocol.handler = nil }
+        let store = makeStore()
+        ConnectionProtocol.handler = { request in
+            switch request.request.url?.path {
+            case "/api/auth/login":
+                request.reply(#"{"error":"rejected fixture-password"}"#, status: 400)
+            case "/api/auth/providers/google/start":
+                request.reply(#"{"error":"rejected Bearer first"}"#)
+            default:
+                request.reply(#"{"error":"rejected fixture-api-key"}"#, status: 503)
+            }
+        }
+        for secret in ["fixture-password", "fixture-api-key", "first"] {
+            do {
+                switch secret {
+                case "fixture-password":
+                    _ = try await store.signIn(username: "fixture", password: secret)
+                case "fixture-api-key":
+                    try await store.connectCredentialsProvider("google", apiToken: secret)
+                default:
+                    _ = try await store.requestProviderAuthorizeURL(provider: "google")
+                }
+                XCTFail("Expected failure")
+            } catch {
+                XCTAssertFalse(String(describing: error).contains(secret))
+                XCTAssertFalse(error.localizedDescription.contains(secret))
+            }
+        }
+    }
+}

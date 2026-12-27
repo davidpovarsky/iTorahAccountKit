@@ -54,3 +54,10 @@ A wrong callback could replace a login despite a state in the requested redirect
 Require that state exactly once before consuming the attempt. Preserve broker
 redirects without an app state. Disconnect now invalidates outstanding OAuth
 work for that provider and earlier provider lists cannot undo a newer refresh.
+
+## 2026-12-27 · Reflected credentials
+
+Raw diagnostics could expose request credentials through public errors and
+localized descriptions. Fall back to existing generic details for exact echoes
+of bearer tokens, passwords, identity tokens, push keys or API tokens. Preserve
+normal error codes and localized templates.
