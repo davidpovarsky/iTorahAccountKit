@@ -362,3 +362,17 @@ final class ConnectionRefreshTests: XCTestCase {
         }
     }
 }
+
+extension ConnectionRefreshTests {
+    func testTransientHTTPStatusCannotSignOutEvenWithAuthErrorBody() async {
+        defer { ConnectionProtocol.handler = nil }
+        let store = makeStore()
+        for status in [503, 429, 408, 401] {
+            ConnectionProtocol.handler = { request in
+                request.reply(#"{"error":"unauthorized"}"#, status: status)
+            }
+            await store.refreshActiveProfile()
+            XCTAssertEqual(store.activeAccount?.subject, status == 401 ? "second" : "first", "HTTP \(status)")
+        }
+    }
+}

@@ -138,6 +138,9 @@ public enum ITorahAuthError: LocalizedError, Equatable, Sendable {
     }
 
     static func fromServer(status: Int, code: String) -> ITorahAuthError {
+        // A transient response cannot establish that the stored session was revoked.
+        if status == 429 { return .rateLimited }
+        if status == 408 || status >= 500 { return .server(status, code) }
         switch code {
         case "invalid_username": return .invalidUsername
         case "weak_password": return .weakPassword
@@ -147,7 +150,6 @@ public enum ITorahAuthError: LocalizedError, Equatable, Sendable {
         case "unauthorized": return .unauthorized
         default:
             if status == 401 { return .invalidCredentials }
-            if status == 429 { return .rateLimited }
             return .server(status, code)
         }
     }
