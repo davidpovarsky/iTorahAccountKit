@@ -97,7 +97,9 @@ public struct ITorahMCPHubView: View {
         ITorahMCPEndpoint(id: "lumen", slug: "lumen", url: "https://mcp.itorah.pp.ua/lumen", title: "Lumen", description: "", primary: false),
         ITorahMCPEndpoint(id: "gsd", slug: "gsd", url: "https://mcp.itorah.pp.ua/gsd", title: "GSD", description: "", primary: false),
         ITorahMCPEndpoint(id: "lorvex", slug: "lorvex", url: "https://mcp.itorah.pp.ua/lorvex", title: "Lorvex", description: "", primary: false),
-    ]
+    ] + ITorahMCPEndpoint.nativeFallback(
+        registered: Set(Bundle.main.object(forInfoDictionaryKey: "ITorahMCPRegisteredHosts") as? [String] ?? [])
+    )
 
     private var endpoints: [ITorahMCPEndpoint] {
         store.mcpEndpoints.isEmpty ? Self.fallbackEndpoints : store.mcpEndpoints

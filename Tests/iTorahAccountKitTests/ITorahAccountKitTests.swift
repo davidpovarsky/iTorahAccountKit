@@ -45,3 +45,22 @@ extension ITorahAccountKitTests {
         XCTAssertEqual(uniqueAccountRows([first, second, first]), [first, second])
     }
 }
+
+extension ITorahAccountKitTests {
+    func testNativeEndpointsRequireRegistrationAndPreserveLegacyResources() throws {
+        XCTAssertTrue(ITorahMCPEndpoint.nativeFallback(registered: []).isEmpty)
+        let registered: Set<String> = ["hanlin", "maayanot", "vreader", "pinkha", "tachlit", "notebook", "asufot"]
+        let catalog = ITorahMCPEndpoint.nativeFallback(registered: registered)
+        XCTAssertEqual(catalog.map(\.slug), ["mcp", "maayanot", "asufot", "ktavim", "tachlit", "machberet"])
+        let old = ITorahMCPEndpoint(id: "vreader", slug: "vreader", url: "https://gateway.test/mcp/vreader",
+                                    title: "אסופה", description: "", primary: true)
+        let cloud = ITorahMCPEndpoint(id: "lorvex", slug: "lorvex", url: "https://mcp.itorah.pp.ua/lorvex",
+                                      title: "Lorvex", description: "", primary: false)
+        let rows = ITorahMCPEndpoint.accountCatalog([old, cloud] + catalog)
+        XCTAssertEqual(rows.count, 7)
+        XCTAssertEqual(rows.first?.title, "אסופות")
+        XCTAssertEqual(rows.first?.url, old.url)
+        XCTAssertEqual(rows[1], cloud)
+        XCTAssertTrue(rows.contains { $0.title == "כתבים" })
+    }
+}

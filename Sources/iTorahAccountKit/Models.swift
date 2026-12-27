@@ -170,6 +170,36 @@ public struct ITorahMCPEndpoint: Codable, Equatable, Hashable, Identifiable, Sen
     }
 }
 
+extension ITorahMCPEndpoint {
+    private static let nativeServices = [
+        ("hanlin", "mcp", "נבון"), ("maayanot", "maayanot", "מעיינות"),
+        ("vreader", "asufot", "אסופות"), ("pinkha", "ktavim", "כתבים"),
+        ("tachlit", "tachlit", "תכלית"), ("notebook", "machberet", "מחברת")
+    ]
+
+    /// Offline fallback is opt-in to the release's registered hosts. Never assume
+    /// the presence of an app proves the deployment has enabled its OAuth issuer.
+    public static func nativeFallback(registered: Set<String>) -> [Self] {
+        nativeServices.compactMap { key, slug, title in
+            guard registered.contains(key) || registered.contains(slug) else { return nil }
+            return Self(id: key, slug: slug, url: "https://mcp.itorah.pp.ua/" + slug,
+                        title: title, description: "", primary: true)
+        }
+    }
+
+    static func accountCatalog(_ rows: [Self]) -> [Self] {
+        var seen = Set<String>()
+        return rows.compactMap { item in
+            guard let (key, _, title) = nativeServices.first(where: {
+                $0.0 == item.slug || $0.1 == item.slug
+            }) else { return item }
+            guard seen.insert(key).inserted else { return nil }
+            return Self(id: item.id, slug: item.slug, url: item.url, title: title,
+                        description: item.description, primary: item.primary)
+        }
+    }
+}
+
 public struct ITorahAuthorizedClient: Codable, Equatable, Hashable, Identifiable, Sendable {
     public let id: String
     public let name: String

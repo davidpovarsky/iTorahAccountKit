@@ -199,7 +199,7 @@ public final class ITorahAccountClient: @unchecked Sendable {
     func fetchConnections(bearerToken: String) async throws -> (connections: [ITorahAuthorizedClient], endpoints: [ITorahMCPEndpoint]) {
         let data = try await sendRaw(path: "/api/auth/connections", method: "GET", body: nil, bearerToken: bearerToken)
         let decoded = try JSONDecoder().decode(ConnectionsAPIResponse.self, from: data)
-        return (decoded.connections ?? [], decoded.endpoints ?? [])
+        return (decoded.connections ?? [], ITorahMCPEndpoint.accountCatalog(decoded.endpoints ?? []))
     }
 
     func revokeConnection(clientID: String, bearerToken: String) async throws {
