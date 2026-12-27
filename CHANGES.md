@@ -6,7 +6,7 @@ The screen listed four device services first, with technical names and full addr
 were folded away as extra servers. The owner asked to remove the technical details and spare screens.
 It now shows one row for all apps (once its address is active), a row per app and the connected
 agents. Shortcuts, location, notifications, transport and the rest are folded under "more". Rows show
-a name and a copy button; the address is copied, not displayed.
+a name, a symbol of its own and a copy button; the address is copied, not displayed.
 Do not break: every address the account returns appears exactly once, and none is invented. Agent
 names use the app's visible name for old and new keys. Covered by
 `testConnectionScreenShowsAppsFirstAndLosesNothing`.

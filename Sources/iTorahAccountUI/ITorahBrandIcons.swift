@@ -817,6 +817,11 @@ public struct ITorahMCPServiceIcon: View {
             case "transit", "lykta": transitIcon
             case "lumen": lumenIcon
             case "gsd": gsdIcon
+            case "maayanot": appIcon("book.fill")
+            case "asufot", "vreader": appIcon("books.vertical.fill")
+            case "ktavim", "pinkha": appIcon("doc.text.fill")
+            case "tachlit", "lorvex": appIcon("checkmark.circle.fill")
+            case "machberet", "notebook": appIcon("pencil.and.scribble")
             default: genericIcon
             }
         }
@@ -913,14 +918,16 @@ public struct ITorahMCPServiceIcon: View {
         }
     }
 
-    private var genericIcon: some View {
+    private var genericIcon: some View { appIcon("sparkles") }
+
+    private func appIcon(_ symbol: String) -> some View {
         ZStack {
             LinearGradient(
                 colors: [Color(red: 0.45, green: 0.36, blue: 0.96), Color(red: 0.30, green: 0.24, blue: 0.82)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            Image(systemName: "sparkles")
+            Image(systemName: symbol)
                 .font(.system(size: size * 0.50, weight: .semibold))
                 .foregroundStyle(.white)
         }
