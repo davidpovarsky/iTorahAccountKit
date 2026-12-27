@@ -492,3 +492,60 @@ extension ConnectionRefreshTests {
         XCTAssertEqual(vault.rows.map(\.id), ["second"])
     }
 }
+
+extension AccountBindingTests {
+    func testCallbackMustPreserveRedirectStateExactlyOnce() async throws {
+        let vault = TestVault()
+        let sut = store(vault)
+        let redirect = "itorahsettings://oauth/callback?state=current"
+        _ = try await sut.requestProviderAuthorizeURL(provider: "google", intent: "login", redirectURI: redirect)
+        for suffix in ["&state=old", "", "&state=current&state=old"] {
+            let result = await sut.completeExternalOAuthCallback(URL(string: callback("b").absoluteString + suffix)!)
+            XCTAssertNil(result)
+            XCTAssertEqual(vault.writes, 0)
+        }
+        let valid = URL(string: redirect + "&session_token=a")!
+        let result = await sut.completeExternalOAuthCallback(valid)
+        XCTAssertEqual(result?.id, "A")
+        let replay = await sut.completeExternalOAuthCallback(valid)
+        XCTAssertNil(replay)
+    }
+
+    func testDisconnectInvalidatesPendingLinkForThatProvider() async throws {
+        let vault = TestVault()
+        vault.rows = [row("A", "old")]
+        let sut = store(vault)
+        _ = try await sut.requestProviderAuthorizeURL(provider: "google")
+        try await sut.disconnectProvider("google")
+        let result = await sut.completeExternalOAuthCallback(callback("a"))
+        XCTAssertNil(result)
+        XCTAssertEqual(sut.activeSession?.sessionToken, "old")
+        XCTAssertEqual(vault.writes, 0)
+    }
+}
+
+extension ConnectionRefreshTests {
+    func testDelayedProviderListCannotUndoDisconnect() async throws {
+        defer { ConnectionProtocol.handler = nil }
+        let store = makeStore()
+        let pending = expectation(description: "Pre-disconnect provider list")
+        var delayed: ConnectionProtocol?
+        ConnectionProtocol.handler = { request in
+            if request.request.url?.path == "/api/auth/providers", delayed == nil {
+                delayed = request
+                pending.fulfill()
+            } else {
+                request.reply(#"{"ok":true,"providers":[]}"#)
+            }
+        }
+        let refresh = Task { await store.refreshProviders() }
+        await fulfillment(of: [pending], timeout: 5)
+        try await store.disconnectProvider("google")
+        try XCTUnwrap(delayed).reply(#"""
+        {"providers":[{"id":"google","category":"test","title_en":"","title_he":"","subtitle_en":"",
+        "subtitle_he":"","icon":"","supports_login":true,"configured":true,"connected":true}]}
+        """#)
+        await refresh.value
+        XCTAssertTrue(store.providers.isEmpty)
+    }
+}

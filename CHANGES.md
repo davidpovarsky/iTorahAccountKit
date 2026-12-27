@@ -47,3 +47,10 @@ Propagate vault failures, only try a legacy read on item absence and never retry
 a failed grouped write without its group. Publish a login or switch only after
 saving. Keep failed logout and 401 removals in memory by exact token and retry
 on reload without deleting a replacement login. Preserve the v1 format and accessibility.
+
+## 2026-12-27 · Stale provider responses
+
+A wrong callback could replace a login despite a state in the requested redirect.
+Require that state exactly once before consuming the attempt. Preserve broker
+redirects without an app state. Disconnect now invalidates outstanding OAuth
+work for that provider and earlier provider lists cannot undo a newer refresh.

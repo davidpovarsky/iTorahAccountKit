@@ -54,6 +54,8 @@ public final class ITorahAccountStore: ObservableObject {
     private var connectionsRevision = UUID()
     private var profileRequestID = UUID()
     private var authenticationID = UUID()
+    private var providerRequestID = UUID()
+    private var authenticatingProvider: String?
     private var pendingOAuth: (redirect: URL, linkedSubject: String?)?
 
     private func invalidateRequests() {
@@ -61,10 +63,12 @@ public final class ITorahAccountStore: ObservableObject {
         revocations.removeAll()
         profileRequestID = UUID()
         authenticationID = UUID()
+        authenticatingProvider = nil
         pendingOAuth = nil
     }
 
-    private func beginAuthentication() -> UUID {
+    private func beginAuthentication(provider: String? = nil) -> UUID {
+        authenticatingProvider = provider
         authenticationID = UUID()
         pendingOAuth = nil
         return authenticationID
@@ -425,8 +429,10 @@ public final class ITorahAccountStore: ObservableObject {
     public func refreshProviders() async {
         do {
             let selection = selectionID
+            let requestID = UUID()
+            providerRequestID = requestID
             let list = try await client.fetchProviders(bearerToken: activeSession?.sessionToken)
-            guard selection == selectionID else { return }
+            guard selection == selectionID, requestID == providerRequestID else { return }
             providers = uniqueAccountRows(list)
         } catch {
             // Keep previous providers list on transient offline errors.
@@ -442,7 +448,7 @@ public final class ITorahAccountStore: ObservableObject {
         let linking = intent == "link"
         guard let redirect = URL(string: redirectURI), let scheme = redirect.scheme, !scheme.isEmpty,
               !linking || activeSession != nil else { throw ITorahAuthError.unauthorized }
-        let requestID = beginAuthentication()
+        let requestID = beginAuthentication(provider: provider)
         let url = try await client.startExternalProvider(
             provider: provider,
             intent: intent,
@@ -461,8 +467,15 @@ public final class ITorahAccountStore: ObservableObject {
               url.scheme == pending.redirect.scheme, url.host == pending.redirect.host,
               url.port == pending.redirect.port, url.path == pending.redirect.path,
               url.user == nil, url.password == nil else { return nil }
-        pendingOAuth = nil
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        // A stale redirect must not consume the current attempt. The broker may use a separate provider state.
+        let expected = URLComponents(url: pending.redirect, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let states = expected.filter { $0.name == "state" }
+        if !states.isEmpty {
+            guard states.count == 1, let state = states[0].value, !state.isEmpty,
+                  items.filter({ $0.name == "state" }) == states else { return nil }
+        }
+        pendingOAuth = nil
         guard !items.contains(where: { $0.name == "error" }) else { return nil }
         let tokens = items.filter { $0.name == "session_token" }
         let requestID = authenticationID
@@ -595,7 +608,12 @@ public final class ITorahAccountStore: ObservableObject {
         guard let token = activeSession?.sessionToken else {
             throw ITorahAuthError.unauthorized
         }
+        let selection = selectionID
         try await client.disconnectProvider(provider: providerID, bearerToken: token)
+        guard selection == selectionID else { return }
+        if authenticatingProvider == providerID {
+            _ = beginAuthentication()
+        }
         await refreshProviders()
     }
 
