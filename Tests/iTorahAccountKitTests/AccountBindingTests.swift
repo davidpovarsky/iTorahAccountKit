@@ -620,3 +620,33 @@ extension ConnectionRefreshTests {
         XCTAssertEqual(vault.rows.map(\.id), ["second"])
     }
 }
+
+extension ConnectionRefreshTests {
+    func testAppleLinkResponseAfterDisconnectCannotReplaceLogin() async throws {
+        defer { ConnectionProtocol.handler = nil }
+        let vault = TestVault()
+        let store = makeStore(vault: vault)
+        let pending = expectation(description: "Apple link in flight")
+        var delayed: ConnectionProtocol?
+        ConnectionProtocol.handler = { request in
+            if request.request.url?.path == "/api/auth/apple" {
+                delayed = request
+                pending.fulfill()
+            } else {
+                request.reply(#"{"ok":true,"providers":[]}"#)
+            }
+        }
+        let link = Task { try await store.signInWithApple(identityToken: "fixture", linkToActiveAccount: true) }
+        await fulfillment(of: [pending], timeout: 5)
+        try await store.disconnectProvider("apple")
+        try XCTUnwrap(delayed).reply(#"""
+        {"ok":true,"session_token":"late","account":{"subject":"first","username":"same","display_name":"Same","kind":"customer"}}
+        """#)
+        do {
+            _ = try await link.value
+            XCTFail("The disconnected link must not complete")
+        } catch ITorahAuthError.unauthorized {}
+        XCTAssertEqual(store.activeSession?.sessionToken, "first")
+        XCTAssertEqual(vault.writes, 0)
+    }
+}

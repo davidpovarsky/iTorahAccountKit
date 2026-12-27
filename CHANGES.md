@@ -67,3 +67,9 @@ normal error codes and localized templates.
 A corrected legacy subject could prevent logout, and a shared switch could leave a
 401-rejected login saved. Remove by the original token after reloading and send
 explicit logout for that token even if replaced. Preserve any newer login and selection.
+
+## 2026-12-27 · Native Apple disconnect
+
+A late native Apple link could replace the login after disconnect. Identify Apple
+when starting authentication so disconnect invalidates its pending response.
+Keep unrelated providers independent and retain the linked-subject check.

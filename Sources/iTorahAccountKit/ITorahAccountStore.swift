@@ -392,7 +392,7 @@ public final class ITorahAccountStore: ObservableObject {
         email: String? = nil,
         linkToActiveAccount: Bool = false
     ) async throws -> ITorahAccountSession {
-        let requestID = beginAuthentication()
+        let requestID = beginAuthentication(provider: "apple")
         isBusy = true
         defer { isBusy = false }
         let pushKey = pushKeyProvider?()
