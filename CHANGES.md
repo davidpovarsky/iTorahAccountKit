@@ -39,3 +39,11 @@ delete a newer login. Re-read the snapshot before mutations and check selection
 or target token. Remove the exact login locally before awaiting remote logout.
 Keep unrelated rows and the legacy verified-subject correction. Separate processes
 can still race between a Keychain read and write.
+
+## 2026-12-27 · Unavailable shared Keychain
+
+Read errors looked like missing sessions and failed writes looked successful.
+Propagate vault failures, only try a legacy read on item absence and never retry
+a failed grouped write without its group. Publish a login or switch only after
+saving. Keep failed logout and 401 removals in memory by exact token and retry
+on reload without deleting a replacement login. Preserve the v1 format and accessibility.

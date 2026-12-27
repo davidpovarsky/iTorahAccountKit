@@ -8,8 +8,8 @@ import UserNotifications
 #endif
 
 protocol AccountSessionVault {
-    func load() -> (activeSubject: String?, sessions: [ITorahAccountSession])
-    func save(activeSubject: String?, sessions: [ITorahAccountSession])
+    func load() throws -> (activeSubject: String?, sessions: [ITorahAccountSession])
+    func save(activeSubject: String?, sessions: [ITorahAccountSession]) throws
 }
 
 extension SharedKeychainVault: AccountSessionVault {}
@@ -46,6 +46,7 @@ public final class ITorahAccountStore: ObservableObject {
 
     private var client: ITorahAccountClient
     private var vault: AccountSessionVault
+    private var pendingRemovals = Set<String>()
 
     // A -> B -> A must invalidate old work even if the original token is still valid.
     private var selectionID = UUID()
@@ -70,12 +71,12 @@ public final class ITorahAccountStore: ObservableObject {
     }
 
     private func accept(_ session: ITorahAccountSession, requestID: UUID, linkedSubject: String? = nil) throws {
-        guard requestID == authenticationID, !Task.isCancelled, selectionStillStored(),
+        guard requestID == authenticationID, !Task.isCancelled, try selectionStillStored(),
               linkedSubject == nil || linkedSubject == session.account.subject else {
             throw ITorahAuthError.unauthorized
         }
         profileRequestID = UUID()
-        upsertSession(session)
+        try upsertSession(session)
     }
 
     private var pushKeyProvider: (@MainActor () -> String?)?
@@ -102,6 +103,10 @@ public final class ITorahAccountStore: ObservableObject {
         _ configuration: ITorahAccountConfiguration,
         pushKeyProvider: (@MainActor () -> String?)? = nil
     ) {
+        if self.configuration.keychainService != configuration.keychainService ||
+            self.configuration.keychainAccessGroup != configuration.keychainAccessGroup {
+            pendingRemovals.removeAll()
+        }
         self.configuration = configuration
         self.client = ITorahAccountClient(configuration: configuration)
         self.vault = SharedKeychainVault(
@@ -110,7 +115,10 @@ public final class ITorahAccountStore: ObservableObject {
         )
         invalidateRequests()
         self.pushKeyProvider = pushKeyProvider
-        reloadFromSharedKeychain()
+        if !readSharedSessions() {
+            savedSessions = []
+            activeSession = nil
+        }
     }
 
     public func setPushKeyProvider(_ provider: @escaping @MainActor () -> String?) {
@@ -195,15 +203,29 @@ public final class ITorahAccountStore: ObservableObject {
     }
 
     // Another app may have switched accounts or replaced the token during a network hop.
-    private func selectionStillStored() -> Bool {
+    private func selectionStillStored() throws -> Bool {
         let selection = selectionID
-        reloadFromSharedKeychain()
+        guard readSharedSessions() else { throw CocoaError(.fileReadNoPermission) }
         return selection == selectionID
     }
 
     public func reloadFromSharedKeychain() {
-        let loaded = vault.load()
-        let valid = loaded.sessions.filter { !$0.sessionToken.isEmpty && !$0.account.subject.isEmpty }
+        _ = readSharedSessions()
+    }
+
+    private func readSharedSessions() -> Bool {
+        guard let loaded = try? vault.load() else { return false }
+        var rows = loaded.sessions
+        if !pendingRemovals.isEmpty {
+            rows.removeAll { pendingRemovals.contains($0.sessionToken) }
+            if rows.count == loaded.sessions.count {
+                pendingRemovals.removeAll()
+            } else {
+                let subject = rows.first { $0.account.subject == loaded.activeSubject } ?? rows.first
+                try? persist(subject?.account.subject, rows)
+            }
+        }
+        let valid = rows.filter { !$0.sessionToken.isEmpty && !$0.account.subject.isEmpty }
         let selected = valid.first { $0.account.subject == loaded.activeSubject } ?? valid.first
         // Keep the selected legacy row, even when an alias with the same token came first.
         // Projection only: loading does not rewrite the v1 snapshot.
@@ -218,6 +240,12 @@ public final class ITorahAccountStore: ObservableObject {
             return true
         }
         activeSession = selected
+        return true
+    }
+
+    private func persist(_ subject: String?, _ rows: [ITorahAccountSession]) throws {
+        try vault.save(activeSubject: subject, sessions: rows)
+        pendingRemovals.removeAll()
     }
 
     @discardableResult
@@ -289,7 +317,7 @@ public final class ITorahAccountStore: ObservableObject {
         profileRequestID = requestID
         do {
             let profile = try await client.fetchProfile(token: current.sessionToken)
-            guard requestID == profileRequestID, !Task.isCancelled, selectionStillStored() else { return }
+            guard requestID == profileRequestID, !Task.isCancelled, try selectionStillStored() else { return }
             guard var updated = activeSession else { return }
             if let account = profile.account {
                 let sameAccount = account.subject == current.account.subject
@@ -301,12 +329,14 @@ public final class ITorahAccountStore: ObservableObject {
                     updatedAt: Date()
                 )
             }
-            upsertSession(updated)
+            try upsertSession(updated)
             deviceCount = profile.deviceCount ?? deviceCount
             toolCount = profile.toolCount ?? toolCount
         } catch ITorahAuthError.unauthorized, ITorahAuthError.invalidCredentials {
-            guard requestID == profileRequestID, !Task.isCancelled, selectionStillStored() else { return }
-            removeSessionLocally(subject: current.account.subject)
+            guard requestID == profileRequestID, !Task.isCancelled else { return }
+            let readable = readSharedSessions()
+            guard requestID == profileRequestID else { return }
+            removeSessionLocally(subject: current.account.subject, readable: readable)
         } catch {
             // Keep cached session on transient offline errors.
         }
@@ -320,11 +350,11 @@ public final class ITorahAccountStore: ObservableObject {
         do {
             let selection = selectionID
             let res = try await client.linkPush(token: current.sessionToken, pushKey: pushKey, deviceName: currentDeviceName())
-            guard selection == selectionID, selectionStillStored(), var updated = activeSession else { return }
+            guard selection == selectionID, try selectionStillStored(), var updated = activeSession else { return }
             updated.pushLinked = res.pushLinked ?? true
             if let dev = res.deviceID { updated.deviceID = dev }
             updated.updatedAt = Date()
-            upsertSession(updated)
+            try upsertSession(updated)
         } catch {
             // Will retry on next refresh/foreground.
         }
@@ -332,10 +362,9 @@ public final class ITorahAccountStore: ObservableObject {
 
     public func switchAccount(to subject: String) {
         guard let token = savedSessions.first(where: { $0.account.subject == subject })?.sessionToken else { return }
-        reloadFromSharedKeychain()
-        guard let match = savedSessions.first(where: { $0.account.subject == subject && $0.sessionToken == token }) else { return }
+        guard readSharedSessions(), let match = savedSessions.first(where: { $0.account.subject == subject && $0.sessionToken == token }) else { return }
+        do { try persist(subject, savedSessions) } catch { return }
         activeSession = match
-        vault.save(activeSubject: match.account.subject, sessions: savedSessions)
         let selection = selectionID
         Task {
             guard selection == selectionID else { return }
@@ -347,9 +376,9 @@ public final class ITorahAccountStore: ObservableObject {
         let targetSubject = subject ?? activeSession?.account.subject
         guard let targetSubject,
               let token = savedSessions.first(where: { $0.account.subject == targetSubject })?.sessionToken else { return }
-        reloadFromSharedKeychain()
+        let readable = readSharedSessions()
         guard savedSessions.contains(where: { $0.account.subject == targetSubject && $0.sessionToken == token }) else { return }
-        removeSessionLocally(subject: targetSubject)
+        removeSessionLocally(subject: targetSubject, readable: readable)
         await client.logout(token: token)
     }
 
@@ -467,7 +496,7 @@ public final class ITorahAccountStore: ObservableObject {
         guard let current = activeSession else { throw ITorahAuthError.unauthorized }
         let selection = selectionID
         let updatedAccount = try await client.updateDisplayName(name, bearerToken: current.sessionToken)
-        guard selection == selectionID, selectionStillStored(), updatedAccount.subject == current.account.subject else {
+        guard selection == selectionID, try selectionStillStored(), updatedAccount.subject == current.account.subject else {
             throw ITorahAuthError.unauthorized
         }
         profileRequestID = UUID()
@@ -478,7 +507,7 @@ public final class ITorahAccountStore: ObservableObject {
             deviceID: activeSession?.deviceID,
             updatedAt: Date()
         )
-        upsertSession(updated)
+        try upsertSession(updated)
     }
 
     public func refreshDevices() async {
@@ -570,23 +599,26 @@ public final class ITorahAccountStore: ObservableObject {
         await refreshProviders()
     }
 
-    private func upsertSession(_ session: ITorahAccountSession) {
+    private func upsertSession(_ session: ITorahAccountSession) throws {
         // A verified profile can correct a legacy OAuth callback subject for this exact token.
         // Matching email, display name or provider metadata never establishes a binding.
-        savedSessions.removeAll {
-            $0.account.subject == session.account.subject || $0.sessionToken == session.sessionToken
+        let rows = [session] + savedSessions.filter {
+            $0.account.subject != session.account.subject && $0.sessionToken != session.sessionToken
         }
-        savedSessions.insert(session, at: 0)
+        try persist(session.account.subject, rows)
+        savedSessions = rows
         activeSession = session
-        vault.save(activeSubject: activeSession?.account.subject, sessions: savedSessions)
     }
 
-    private func removeSessionLocally(subject: String) {
+    private func removeSessionLocally(subject: String, readable: Bool) {
+        // Even when storage is locked, hide this login and retry removal on the next successful read.
+        guard let token = savedSessions.first(where: { $0.account.subject == subject })?.sessionToken else { return }
+        pendingRemovals.insert(token)
         savedSessions.removeAll { $0.account.subject == subject }
         if activeSession?.account.subject == subject {
             activeSession = savedSessions.first
         }
-        vault.save(activeSubject: activeSession?.account.subject, sessions: savedSessions)
+        if readable { try? persist(activeSession?.account.subject, savedSessions) }
     }
 
     private func currentDeviceName() -> String {

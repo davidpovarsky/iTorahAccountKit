@@ -5,9 +5,15 @@ private final class TestVault: AccountSessionVault {
     var subject: String?
     var rows: [ITorahAccountSession] = []
     var writes = 0
+    var readBlocked = false
+    var writeBlocked = false
 
-    func load() -> (activeSubject: String?, sessions: [ITorahAccountSession]) { (subject, rows) }
-    func save(activeSubject: String?, sessions: [ITorahAccountSession]) {
+    func load() throws -> (activeSubject: String?, sessions: [ITorahAccountSession]) {
+        if readBlocked { throw CocoaError(.fileReadNoPermission) }
+        return (subject, rows)
+    }
+    func save(activeSubject: String?, sessions: [ITorahAccountSession]) throws {
+        if writeBlocked { throw CocoaError(.fileWriteNoPermission) }
         subject = activeSubject
         rows = sessions
         writes += 1
@@ -240,8 +246,7 @@ final class ConnectionRefreshTests: XCTestCase {
         try await exerciseDelayedList(revoke: false)
     }
 
-    private func makeStore() -> ITorahAccountStore {
-        let vault = TestVault()
+    private func makeStore(vault: TestVault = TestVault()) -> ITorahAccountStore {
         vault.subject = "first"
         vault.rows = ["first", "second"].map {
             .init(account: .init(subject: $0, username: "same", displayName: "Same"), sessionToken: $0)
@@ -423,5 +428,67 @@ extension ConnectionRefreshTests {
         XCTAssertEqual(store.activeAccount?.subject, "second")
         try XCTUnwrap(delayed).reply("{}", status: 503)
         await logout.value
+    }
+}
+
+extension AccountBindingTests {
+    func testUnavailableSnapshotCannotBeOverwrittenByLogin() async {
+        let vault = TestVault()
+        vault.rows = [row("B", "b")]
+        vault.readBlocked = true
+        let sut = store(vault)
+        do {
+            _ = try await sut.signIn(username: "same", password: "fixture-password")
+            XCTFail("Login must not replace an unreadable snapshot")
+        } catch {}
+        vault.readBlocked = false
+        sut.reloadFromSharedKeychain()
+        XCTAssertEqual(sut.savedSessions.map(\.id), ["B"])
+        XCTAssertEqual(vault.writes, 0)
+    }
+
+    func testFailedSaveCannotPublishNewLoginOrSwitch() async {
+        let vault = TestVault()
+        vault.rows = [row("B", "b"), row("C", "c")]
+        let sut = store(vault)
+        vault.writeBlocked = true
+        do {
+            _ = try await sut.signIn(username: "same", password: "fixture-password")
+            XCTFail("Login was not saved")
+        } catch {}
+        XCTAssertEqual(sut.activeAccount?.subject, "B")
+        sut.switchAccount(to: "C")
+        XCTAssertEqual(sut.activeAccount?.subject, "B")
+        XCTAssertEqual(sut.savedSessions, vault.rows)
+    }
+
+    func testFailedLogoutWriteCannotRestoreSessionOnReload() async {
+        let vault = TestVault()
+        vault.rows = [row("A", "a"), row("B", "b")]
+        let sut = store(vault)
+        vault.writeBlocked = true
+        await sut.signOut()
+        vault.writeBlocked = false
+        sut.reloadFromSharedKeychain()
+        XCTAssertEqual(sut.activeAccount?.subject, "B")
+        XCTAssertEqual(store(vault).savedSessions.map(\.id), ["B"])
+    }
+}
+
+extension ConnectionRefreshTests {
+    func testConfirmedRevocationWhileLockedIsRetriedAfterUnlock() async {
+        defer { ConnectionProtocol.handler = nil }
+        let vault = TestVault()
+        let store = makeStore(vault: vault)
+        ConnectionProtocol.handler = { request in
+            vault.readBlocked = true
+            request.reply("{}", status: 401)
+        }
+        await store.refreshActiveProfile()
+        XCTAssertEqual(store.activeAccount?.subject, "second")
+        XCTAssertEqual(vault.writes, 0)
+        vault.readBlocked = false
+        store.reloadFromSharedKeychain()
+        XCTAssertEqual(vault.rows.map(\.id), ["second"])
     }
 }

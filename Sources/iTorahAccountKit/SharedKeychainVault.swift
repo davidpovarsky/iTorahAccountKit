@@ -30,39 +30,38 @@ final class SharedKeychainVault: @unchecked Sendable {
         return query
     }
 
-    func load() -> (activeSubject: String?, sessions: [ITorahAccountSession]) {
-        if let snap = readSnapshot(includeGroup: true) {
+    func load() throws -> (activeSubject: String?, sessions: [ITorahAccountSession]) {
+        if let snap = try readSnapshot(includeGroup: true) {
             return (snap.activeSubject, snap.sessions)
         }
-        if accessGroup != nil, let snap = readSnapshot(includeGroup: false) {
+        if accessGroup != nil, let snap = try readSnapshot(includeGroup: false) {
             return (snap.activeSubject, snap.sessions)
         }
         return (nil, [])
     }
 
-    private func readSnapshot(includeGroup: Bool) -> Snapshot? {
+    private func readSnapshot(includeGroup: Bool) throws -> Snapshot? {
         var query = baseQuery(includeGroup: includeGroup)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-              let data = item as? Data,
-              let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else {
-            return nil
-        }
-        return snap
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        // Only absence permits a legacy lookup. Locked or corrupt data is not an empty vault.
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = item as? Data else { throw VaultError.unavailable }
+        return try JSONDecoder().decode(Snapshot.self, from: data)
     }
 
-    func save(activeSubject: String?, sessions: [ITorahAccountSession]) {
+    private enum VaultError: Error { case unavailable }
+
+    func save(activeSubject: String?, sessions: [ITorahAccountSession]) throws {
         let snap = Snapshot(activeSubject: activeSubject, sessions: sessions)
-        guard let data = try? JSONEncoder().encode(snap) else { return }
-        if !writeData(data, includeGroup: true), accessGroup != nil {
-            _ = writeData(data, includeGroup: false)
-        }
+        let data = try JSONEncoder().encode(snap)
+        guard writeData(data) else { throw VaultError.unavailable }
     }
 
-    private func writeData(_ data: Data, includeGroup: Bool) -> Bool {
-        let query = baseQuery(includeGroup: includeGroup)
+    private func writeData(_ data: Data) -> Bool {
+        let query = baseQuery(includeGroup: true)
         var status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
         if status == errSecItemNotFound {
             var add = query
